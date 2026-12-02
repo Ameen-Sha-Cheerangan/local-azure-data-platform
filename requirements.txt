@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+python-dotenv
+azure-storage-blob
+azure-cosmos
+
+# tests
+pytest
+httpx

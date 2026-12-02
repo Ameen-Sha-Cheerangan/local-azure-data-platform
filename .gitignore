@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+
+# source of the published guide; docs/index.html is the copy kept in the repo
+docs/learn.html

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: one column control panel — run bar on top, grouped check list below. Same tokens as the learning guide. */
+:root {
+  color-scheme: light;
+  --paper: #f5f7f9; --surface: #ffffff; --sunken: #eef1f4;
+  --ink: #17202a; --muted: #566170; --line: #d9dfe6;
+  --accent: #0a6c8c; --accent-ink: #ffffff;
+  --ok: #1b7343; --ok-soft: #dff2e6;
+  --deny: #b12a20; --deny-soft: #fbe3e0;
+  --wait: #8a6100; --wait-soft: #f8efd2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #0f1419; --surface: #161d24; --sunken: #1c252e;
+    --ink: #e5eaf0; --muted: #9ba7b5; --line: #2a3541;
+    --accent: #5ec2e0; --accent-ink: #0b1a21;
+    --ok: #5ccf8c; --ok-soft: #173826;
+    --deny: #f2837a; --deny-soft: #3d1f1c;
+    --wait: #e6bb4c; --wait-soft: #3a3118;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 15px/1.55 var(--font-body);
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 36px 72px; display: flex; flex-direction: column; gap: 22px; }
+h1 { font: 700 32px/1.15 var(--font-display); margin: 0; letter-spacing: -0.01em; }
+h2 { font: 600 13px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+.muted { color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 6px; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+}
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+input {
+  font: 14px var(--font-mono); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: 170px;
+}
+button {
+  font: 600 14px var(--font-body); border-radius: 6px; padding: 8px 18px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+}
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button:disabled { opacity: 0.55; cursor: progress; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel .spacer { flex: 1; }
+
+.summary { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.verdict { font: 700 20px var(--font-display); }
+.verdict.ok { color: var(--ok); }
+.verdict.bad { color: var(--deny); }
+.count { font: 500 13px var(--font-mono); padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--muted); }
+.count.ok { background: var(--ok-soft); color: var(--ok); }
+.count.bad { background: var(--deny-soft); color: var(--deny); }
+
+.group { display: flex; flex-direction: column; gap: 8px; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.item { display: grid; grid-template-columns: 74px minmax(0, 1fr) 64px; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.item:last-child { border-bottom: 0; }
+.item[data-state="fail"] { background: var(--deny-soft); }
+.name { font-weight: 500; }
+.detail { font: 12.5px/1.5 var(--font-mono); color: var(--muted); word-break: break-word; margin-top: 2px; }
+.item[data-state="fail"] .detail { color: var(--deny); }
+.ms { font: 12px var(--font-mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.pill { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 0; border-radius: 999px; text-align: center; background: var(--sunken); color: var(--muted); }
+[data-state="pass"] .pill { background: var(--ok-soft); color: var(--ok); }
+[data-state="fail"] .pill { background: var(--surface); color: var(--deny); }
+[data-state="running"] .pill { background: var(--wait-soft); color: var(--wait); }
+.warn { border-left: 3px solid var(--deny); background: var(--surface); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+footer { font-size: 13px; color: var(--muted); }
+@media (max-width: 520px) {
+  .item { grid-template-columns: 60px minmax(0, 1fr); }
+  .ms { grid-column: 2; text-align: left; }
+  input { width: 100%; }
+  label { flex: 1 1 140px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-state="running"] .pill { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>System Check</h1>
+    <p class="muted">Runs every endpoint of this API for real: connections, login, file storage, the bronze → silver → gold pipeline, and the role rules. Takes about 10 seconds and deletes everything it creates. Open <code>/check?run=1</code> to start it straight away.</p>
+  </header>
+
+  <p class="warn" id="file-warning" hidden>This page must be opened from the running API, at <code>http://127.0.0.1:8000/check</code>. Opened as a file, the browser blocks its requests.</p>
+
+  <form class="panel" id="run-form">
+    <label for="username">Admin username<input id="username" value="admin" autocomplete="username"></label>
+    <label for="password">Password<input id="password" type="password" value="admin123" autocomplete="current-password"></label>
+    <span class="spacer"></span>
+    <button type="button" class="ghost" id="copy">Copy report</button>
+    <button type="submit" id="run">Run all checks</button>
+  </form>
+
+  <div class="summary" aria-live="polite">
+    <span class="verdict" id="verdict">Not run yet</span>
+    <span class="count ok" id="n-pass">0 passed</span>
+    <span class="count bad" id="n-fail">0 failed</span>
+    <span class="count" id="n-skip">0 skipped</span>
+    <span class="count" id="n-time">0.0 s</span>
+  </div>
+
+  <div id="groups"></div>
+
+  <footer>Checks run against <code id="base"></code>. Test data uses names starting with <code>selfcheck-</code>. If a run is interrupted, delete leftovers with <code>DELETE /jobs/{id}</code> and <code>DELETE /users/{name}</code>.</footer>
+</div>
+
+<script>
+(() => {
+  const BASE = location.origin;
+  document.getElementById("base").textContent = BASE;
+  if (location.protocol === "file:") document.getElementById("file-warning").hidden = false;
+
+  // 20 real rows + 2 rows the silver layer must reject
+  const CSV = "Date,Product_ID,Base_Sales,Marketing_Campaign,Marketing_Effect,Seasonal_Trend,Seasonal_Effect,Price,Discount,Competitor_Price,Stock_Availability,Public_Holiday,Demand\n2023-01-01,P002,65,Social Media,1.6342700889981565,Spring,1.0,73.49605852848562,0.078198422618669,64.17341815128772,491,False,60570\n2023-01-01,P004,94,Social Media,1.2405663691715136,Summer,1.2,74.2718623830541,0.18215065638786632,69.57139079850894,135,True,18143\n2023-01-01,P003,125,Radio,1.0876000050057222,Summer,1.2,35.27461616991012,0.10259205465897721,27.331267922944484,180,False,37412\n2023-01-01,P004,128,TV,1.8316569657647848,Winter,0.8,79.52424840993854,0.19612539133606377,73.4295020843345,227,False,40773\n2023-01-01,P001,51,Radio,1.2851608153952494,Fall,1.1,96.23740188867451,0.07925335258736285,88.24387052381721,338,False,26917\n2023-01-01,P002,110,None,1.0,Spring,1.0,81.46003797642166,0.0720336850693265,79.91010612971107,336,True,38459\n2023-01-01,P005,55,Radio,1.060654381537146,Spring,1.0,39.23856060224634,0.12987299436531852,36.79849883558057,299,True,17801\n2023-01-01,P005,171,Social Media,1.310016922478387,Summer,1.2,98.27871054877417,0.18518438413818106,92.17912197416094,400,False,102752\n2023-01-01,P001,185,None,1.0,Fall,1.1,69.01260989515625,0.1997367601430851,59.436389486160266,412,False,85696\n2023-01-01,P004,125,None,1.0,Fall,1.1,91.68764393465986,0.19924288392813078,89.32076894074198,301,True,37421\n2023-01-01,P005,98,Email,1.2603998221978643,Winter,0.8,37.85139818058077,0.19955497919337223,36.585168928188644,13,False,1170\n2023-01-01,P001,72,TV,1.9863667590101066,Summer,1.2,39.07595243123002,0.1845941396747564,29.98186531602916,158,True,31699\n2023-01-01,P002,56,None,1.0,Summer,1.2,44.75252744882849,0.1996471807144391,43.73900366605268,156,False,9443\n2023-01-01,P003,121,None,1.0,Fall,1.1,73.61207297567245,0.19198715215294704,66.63028452004264,277,False,36203\n2023-01-01,P005,114,Email,1.3171738086580422,Fall,1.1,50.96393136182405,0.11965992017875332,44.398281524584604,220,False,40392\n2023-01-01,P003,198,Social Media,1.5771137814985154,Fall,1.1,97.00306154324768,0.08957581050006543,94.64986093711784,172,True,60638\n2023-01-01,P004,192,TV,1.7644024951369297,Spring,1.0,94.0185112568359,0.059226878896095,85.93850392782512,35,False,13423\n2023-01-01,P005,139,None,1.0,Spring,1.0,56.54504930893609,0.07937968204165027,47.04857632535826,58,True,9812\n2023-01-01,P004,130,Social Media,1.760638927469902,Spring,1.0,95.37484263826173,0.18461447163013428,92.78719946452229,34,True,7174\n2023-01-01,P001,56,Email,1.1936174871605971,Winter,0.8,82.40941067809206,0.11262337499532916,73.5293776509646,415,False,24277\n2023-01-02,P001,65,TV,1.2,Spring,1.0,-5,0.1,45,100,False,1000\n2023-01-03,P003,65,Billboard,1.2,Spring,1.0,50,0.1,45,100,False,1000\n";
+  const EXPECT = { rows: 22, clean: 20, rejected: 2, totalDemand: 700175, products: 5 };
+
+  // ---------- tiny HTTP helper ----------
+  const ctx = {};
+  async function call(method, path, { token, form, json, file, expect } = {}) {
+    const headers = {};
+    let body;
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (form) { body = new URLSearchParams(form); }
+    if (json) { headers["Content-Type"] = "application/json"; body = JSON.stringify(json); }
+    if (file) { body = new FormData(); body.append("file", new Blob([file.data], { type: file.type }), file.name); }
+    const res = await fetch(BASE + path, { method, headers, body });
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    if (expect !== undefined && res.status !== expect) {
+      const why = typeof data === "object" && data && data.detail ? JSON.stringify(data.detail) : String(text).slice(0, 160);
+      throw new Error(`expected ${expect}, got ${res.status}: ${why}`);
+    }
+    return { status: res.status, data };
+  }
+  const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fmt = (n) => n.toLocaleString("en-US");
+
+  // ---------- the checks ----------
+  // needs: names of ctx keys that must exist, otherwise the check is skipped
+  const GROUPS = [
+    ["Connection", [
+      ["API is reachable", [], async () => {
+        const r = await call("GET", "/", { expect: 200 });
+        return `${r.data.service}`;
+      }],
+      ["Blob Storage (Azurite) is connected", [], async () => {
+        const r = await call("GET", "/health");
+        ctx.health = r.data.checks || (r.data.detail && r.data.detail.checks) || {};
+        const b = ctx.health.blob_storage || {};
+        assert(b.ok, b.error || `health returned ${r.status}`);
+        return `account ${b.account}`;
+      }],
+      ["Cosmos DB (emulator) is connected", [], async () => {
+        const c = (ctx.health || {}).cosmos_db || {};
+        assert(c.ok, c.error || "no Cosmos result in /health");
+        return `database ${c.database}`;
+      }],
+    ]],
+    ["Login and tokens", [
+      ["Admin can log in", [], async () => {
+        const r = await call("POST", "/auth/token", { form: { username: ctx.user, password: ctx.pass }, expect: 200 });
+        ctx.admin = r.data.access_token;
+        return `role ${r.data.role}, token valid ${r.data.expires_in / 60} min`;
+      }],
+      ["Token identifies the user", ["admin"], async () => {
+        const r = await call("GET", "/auth/me", { token: ctx.admin, expect: 200 });
+        assert(r.data.role === "admin", `role is ${r.data.role}, need admin to run the remaining checks`);
+        return `${r.data.username} → ${r.data.role}`;
+      }],
+      ["Wrong password is refused", [], async () => {
+        await call("POST", "/auth/token", { form: { username: ctx.user, password: "definitely-wrong" }, expect: 401 });
+        return "401 incorrect username or password";
+      }],
+      ["Request without a token is refused", [], async () => {
+        await call("GET", "/jobs", { expect: 401 });
+        return "401 not authenticated";
+      }],
+      ["Forged token is refused", [], async () => {
+        const r = await call("GET", "/jobs", { token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiJ9.forged", expect: 401 });
+        return `401 ${r.data.detail}`;
+      }],
+    ]],
+    ["Files in Blob Storage", [
+      ["Upload a file", ["admin"], async () => {
+        ctx.fileName = `selfcheck-${ctx.stamp}.txt`;
+        ctx.fileBody = `system check ${new Date().toISOString()}`;
+        const r = await call("POST", "/files?overwrite=true", { token: ctx.admin, file: { name: ctx.fileName, data: ctx.fileBody, type: "text/plain" }, expect: 201 });
+        return `${r.data.container}/${r.data.name} · ${r.data.size_bytes} bytes`;
+      }],
+      ["File appears in the list", ["fileName"], async () => {
+        const r = await call("GET", `/files?prefix=selfcheck-`, { token: ctx.admin, expect: 200 });
+        assert(r.data.some((f) => f.name === ctx.fileName), `${ctx.fileName} not listed`);
+        return `${r.data.length} selfcheck file(s) listed`;
+      }],
+      ["Download returns the same content", ["fileName"], async () => {
+        const r = await call("GET", `/files/${ctx.fileName}`, { token: ctx.admin, expect: 200 });
+        assert(r.data === ctx.fileBody, "downloaded content differs from what was uploaded");
+        return "content matches";
+      }],
+      ["Delete the file", ["fileName"], async () => {
+        await call("DELETE", `/files/${ctx.fileName}`, { token: ctx.admin, expect: 204 });
+        await call("GET", `/files/${ctx.fileName}`, { token: ctx.admin, expect: 404 });
+        delete ctx.fileName;
+        return "204, then 404 on download";
+      }],
+    ]],
+    ["CSV ingestion: bronze → silver → gold", [
+      ["Non-CSV file is rejected", ["admin"], async () => {
+        const r = await call("POST", "/csv/ingest", { token: ctx.admin, file: { name: "notes.txt", data: "a,b\n1,2\n", type: "text/plain" }, expect: 400 });
+        return `400 ${r.data.detail}`;
+      }],
+      ["Upload a CSV for ingestion", ["admin"], async () => {
+        const r = await call("POST", "/csv/ingest", { token: ctx.admin, file: { name: `selfcheck-${ctx.stamp}.csv`, data: CSV, type: "text/csv" }, expect: 202 });
+        assert(r.data.rows_detected === EXPECT.rows, `detected ${r.data.rows_detected} rows, expected ${EXPECT.rows}`);
+        ctx.jobId = r.data.job_id;
+        return `202 · job ${ctx.jobId} · ${r.data.rows_detected} rows`;
+      }],
+      ["All three stages finish", ["jobId"], async () => {
+        const deadline = Date.now() + 90_000;
+        let job;
+        while (Date.now() < deadline) {
+          job = (await call("GET", `/jobs/${ctx.jobId}`, { token: ctx.admin, expect: 200 })).data;
+          if (job.status === "succeeded" || job.status === "failed") break;
+          await sleep(500);
+        }
+        assert(job.status === "succeeded", job.status === "failed" ? job.error : `still ${job.status} after 90 s`);
+        const secs = (s) => ((new Date(s.finished_at) - new Date(s.started_at)) / 1000).toFixed(1);
+        return Object.entries(job.stages).map(([n, s]) => `${n} ${secs(s)} s`).join(" · ");
+      }],
+      ["Bronze rows are in Cosmos, unchanged", ["jobId"], async () => {
+        const r = await call("GET", `/csv/${ctx.jobId}/rows?limit=1000`, { token: ctx.admin, expect: 200 });
+        assert(r.data.count === EXPECT.rows, `${r.data.count} rows, expected ${EXPECT.rows}`);
+        assert(r.data.rows[0].data.Demand === "60570", "first row's Demand is not the raw string \"60570\"");
+        return `${r.data.count} documents · values kept as text`;
+      }],
+      ["Silver rejects the 2 bad rows", ["jobId"], async () => {
+        const r = await call("GET", `/csv/${ctx.jobId}/rejected`, { token: ctx.admin, expect: 200 });
+        assert(r.data.total === EXPECT.rejected, `${r.data.total} rejected, expected ${EXPECT.rejected}`);
+        return r.data.rows.map((x) => `row ${x.row_number}: ${x.reason.replace(/^ValueError: /, "")}`).join(" · ");
+      }],
+      ["Gold totals match the CSV", ["jobId"], async () => {
+        const r = await call("GET", `/gold/summary?upload_id=${ctx.jobId}`, { token: ctx.admin, expect: 200 });
+        const total = r.data.reduce((s, d) => s + d.total_demand, 0);
+        const rows = r.data.reduce((s, d) => s + d.row_count, 0);
+        assert(r.data.length === EXPECT.products, `${r.data.length} summaries, expected ${EXPECT.products}`);
+        assert(rows === EXPECT.clean, `${rows} rows summarised, expected ${EXPECT.clean}`);
+        assert(total === EXPECT.totalDemand, `total demand ${fmt(total)}, expected ${fmt(EXPECT.totalDemand)}`);
+        return `${r.data.length} product summaries · ${rows} rows · total demand ${fmt(total)}`;
+      }],
+    ]],
+    ["Roles (RBAC)", [
+      ["Admin creates a viewer", ["admin"], async () => {
+        ctx.viewerName = `selfcheck-${ctx.stamp}`;
+        await call("POST", "/users", { token: ctx.admin, json: { username: ctx.viewerName, password: "selfcheck-pass", role: "viewer" }, expect: 201 });
+        const r = await call("POST", "/auth/token", { form: { username: ctx.viewerName, password: "selfcheck-pass" }, expect: 200 });
+        ctx.viewer = r.data.access_token;
+        return `${ctx.viewerName} logged in as viewer`;
+      }],
+      ["Viewer can read gold", ["viewer"], async () => {
+        await call("GET", "/gold/summary?limit=1", { token: ctx.viewer, expect: 200 });
+        return "200";
+      }],
+      ["Viewer cannot list files", ["viewer"], async () => {
+        await call("GET", "/files", { token: ctx.viewer, expect: 403 });
+        return "403 on GET /files (needs analyst)";
+      }],
+      ["Viewer cannot upload", ["viewer"], async () => {
+        const r = await call("POST", "/files", { token: ctx.viewer, file: { name: "x.txt", data: "x", type: "text/plain" }, expect: 403 });
+        return `403 ${r.data.detail}`;
+      }],
+      ["Deleting a user revokes their token at once", ["viewer"], async () => {
+        await call("DELETE", `/users/${ctx.viewerName}`, { token: ctx.admin, expect: 204 });
+        delete ctx.viewerName;
+        await call("GET", "/jobs", { token: ctx.viewer, expect: 401 });
+        return "user deleted · old token now gets 401";
+      }],
+    ]],
+    ["Clean up", [
+      ["Delete the test job and all its data", ["jobId"], async () => {
+        const r = await call("DELETE", `/jobs/${ctx.jobId}`, { token: ctx.admin, expect: 200 });
+        await call("GET", `/jobs/${ctx.jobId}`, { token: ctx.admin, expect: 404 });
+        delete ctx.jobId;
+        const d = r.data.deleted;
+        return `${d.bronze_rows} bronze rows · ${d.gold_docs} gold docs · ${d.blobs} blobs`;
+      }],
+    ]],
+  ];
+
+  // ---------- rendering ----------
+  const groupsEl = document.getElementById("groups");
+  const items = [];
+  const mk = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+  GROUPS.forEach(([title, checks]) => {
+    const g = mk("section", "group");
+    const ul = mk("ul", "list");
+    g.append(mk("h2", "", title), ul);
+    checks.forEach(([name, needs, fn]) => {
+      const li = mk("li", "item"); li.dataset.state = "idle";
+      const pill = mk("span", "pill", "—");
+      const body = mk("div"); const detail = mk("div", "detail", "not run yet");
+      body.append(mk("div", "name", name), detail);
+      const ms = mk("span", "ms", "");
+      li.append(pill, body, ms); ul.append(li);
+      items.push({ group: title, name, needs, fn, li, pill, detail, ms });
+    });
+    groupsEl.append(g);
+  });
+
+  const set = (it, state, text, ms) => {
+    it.li.dataset.state = state;
+    it.pill.textContent = { idle: "—", running: "run", pass: "pass", fail: "fail", skip: "skip" }[state];
+    it.detail.textContent = text;
+    it.ms.textContent = ms === undefined ? "" : `${ms} ms`;
+    it.result = state;
+  };
+  const tally = (elapsed) => {
+    const n = (s) => items.filter((i) => i.result === s).length;
+    const [p, f, s] = [n("pass"), n("fail"), n("skip")];
+    document.getElementById("n-pass").textContent = `${p} passed`;
+    document.getElementById("n-fail").textContent = `${f} failed`;
+    document.getElementById("n-skip").textContent = `${s} skipped`;
+    document.getElementById("n-time").textContent = `${(elapsed / 1000).toFixed(1)} s`;
+    return { p, f, s };
+  };
+
+  // Best-effort cleanup if a run stops half way
+  async function sweep() {
+    if (!ctx.admin) return;
+    const tries = [];
+    if (ctx.fileName) tries.push(call("DELETE", `/files/${ctx.fileName}`, { token: ctx.admin }));
+    if (ctx.viewerName) tries.push(call("DELETE", `/users/${ctx.viewerName}`, { token: ctx.admin }));
+    if (ctx.jobId) tries.push(call("DELETE", `/jobs/${ctx.jobId}`, { token: ctx.admin }));
+    await Promise.allSettled(tries);
+  }
+
+  const runBtn = document.getElementById("run");
+  const verdict = document.getElementById("verdict");
+  document.getElementById("run-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    runBtn.disabled = true; runBtn.textContent = "Running…";
+    for (const k of Object.keys(ctx)) delete ctx[k];
+    ctx.user = document.getElementById("username").value.trim();
+    ctx.pass = document.getElementById("password").value;
+    ctx.stamp = Date.now().toString(36);
+    items.forEach((it) => set(it, "idle", "waiting"));
+    verdict.className = "verdict"; verdict.textContent = "Running…";
+    const t0 = performance.now();
+
+    for (const it of items) {
+      const missing = it.needs.filter((k) => !ctx[k]);
+      if (missing.length) { set(it, "skip", "skipped: an earlier check it depends on failed"); tally(performance.now() - t0); continue; }
+      set(it, "running", "running…");
+      const t = performance.now();
+      try {
+        const text = await it.fn();
+        set(it, "pass", text, Math.round(performance.now() - t));
+      } catch (err) {
+        const msg = err instanceof TypeError ? `could not reach the API (${err.message})` : err.message;
+        set(it, "fail", msg, Math.round(performance.now() - t));
+      }
+      tally(performance.now() - t0);
+    }
+    await sweep();
+
+    const { f, s } = tally(performance.now() - t0);
+    verdict.className = "verdict " + (f || s ? "bad" : "ok");
+    verdict.textContent = f || s ? "Something needs attention" : "Everything works";
+    runBtn.disabled = false; runBtn.textContent = "Run again";
+  });
+
+  document.getElementById("copy").addEventListener("click", async (e) => {
+    const lines = [`System Check · ${BASE} · ${new Date().toLocaleString()}`, verdict.textContent, ""];
+    let group = "";
+    for (const it of items) {
+      if (it.group !== group) { group = it.group; lines.push(`[${group}]`); }
+      lines.push(`  ${(it.result || "idle").toUpperCase().padEnd(5)} ${it.name} — ${it.detail.textContent}`);
+    }
+    try { await navigator.clipboard.writeText(lines.join("\n")); e.target.textContent = "Copied"; }
+    catch { e.target.textContent = "Copy failed"; }
+    setTimeout(() => (e.target.textContent = "Copy report"), 1500);
+  });
+
+  // /check?run=1 starts immediately with the default credentials
+  if (new URLSearchParams(location.search).has("run")) document.getElementById("run-form").requestSubmit();
+})();
+</script>
+</body>
+</html>

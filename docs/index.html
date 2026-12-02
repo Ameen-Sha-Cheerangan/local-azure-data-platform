@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bronze to Gold</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: docs page — sticky section rail on the left, one reading column; rail becomes a scrolling chip bar on phones. */
+:root {
+  --paper: #f5f7f9;
+  --surface: #ffffff;
+  --sunken: #eef1f4;
+  --ink: #17202a;
+  --muted: #566170;
+  --line: #d9dfe6;
+  --accent: #0a6c8c;
+  --accent-ink: #ffffff;
+  --bronze: #9a5a26;
+  --bronze-soft: #f6e9dd;
+  --silver: #5f6f80;
+  --silver-soft: #e7ecf1;
+  --gold: #9a7106;
+  --gold-soft: #f8efd2;
+  --ok: #1b7343;
+  --ok-soft: #dff2e6;
+  --deny: #b12a20;
+  --deny-soft: #fbe3e0;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1419;
+    --surface: #161d24;
+    --sunken: #1c252e;
+    --ink: #e5eaf0;
+    --muted: #9ba7b5;
+    --line: #2a3541;
+    --accent: #5ec2e0;
+    --accent-ink: #0b1a21;
+    --bronze: #db9763;
+    --bronze-soft: #3a2a1d;
+    --silver: #aebbc8;
+    --silver-soft: #252f39;
+    --gold: #e6bb4c;
+    --gold-soft: #3a3118;
+    --ok: #5ccf8c;
+    --ok-soft: #173826;
+    --deny: #f2837a;
+    --deny-soft: #3d1f1c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1419;
+  --surface: #161d24;
+  --sunken: #1c252e;
+  --ink: #e5eaf0;
+  --muted: #9ba7b5;
+  --line: #2a3541;
+  --accent: #5ec2e0;
+  --accent-ink: #0b1a21;
+  --bronze: #db9763;
+  --bronze-soft: #3a2a1d;
+  --silver: #aebbc8;
+  --silver-soft: #252f39;
+  --gold: #e6bb4c;
+  --gold-soft: #3a3118;
+  --ok: #5ccf8c;
+  --ok-soft: #173826;
+  --deny: #f2837a;
+  --deny-soft: #3d1f1c;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--paper);
+}
+
+.shell {
+  max-width: 1120px; margin: 0 auto;
+  display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 56px;
+  padding-block: 40px 96px;
+}
+
+/* ---------- rail ---------- */
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 32px); align-self: start; }
+.rail-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin: 0 0 14px; }
+.rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: s; }
+.rail a {
+  display: flex; gap: 10px; align-items: baseline;
+  color: var(--muted); text-decoration: none; font-size: 14px;
+  padding: 5px 10px; border-radius: 6px; border-left: 2px solid transparent;
+}
+.rail a::before { counter-increment: s; content: counter(s); font-family: var(--font-mono); font-size: 11px; width: 14px; color: var(--muted); }
+.rail a:hover { color: var(--ink); background: var(--sunken); }
+.rail a[aria-current="true"] { color: var(--ink); border-left-color: var(--accent); background: var(--sunken); }
+
+/* ---------- type ---------- */
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(34px, 5vw, 48px); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; }
+:not(pre) > code { background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 19px; color: var(--muted); max-width: 60ch; }
+.muted { color: var(--muted); }
+
+section { display: flex; flex-direction: column; gap: 18px; padding-top: 64px; }
+section > header { display: flex; flex-direction: column; gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+
+/* ---------- hero ---------- */
+.hero { display: flex; flex-direction: column; gap: 18px; }
+.layers { display: flex; gap: 8px; flex-wrap: wrap; }
+.layer-tag {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor;
+}
+.t-bronze { color: var(--bronze); background: var(--bronze-soft); }
+.t-silver { color: var(--silver); background: var(--silver-soft); }
+.t-gold { color: var(--gold); background: var(--gold-soft); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; max-width: 720px; }
+.facts div { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.facts b { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.facts span { font-size: 13px; color: var(--muted); }
+
+/* ---------- diagram ---------- */
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.figure figcaption { font-size: 13px; color: var(--muted); margin-top: 10px; }
+svg text { font-family: var(--font-body); fill: var(--ink); }
+svg .mono { font-family: var(--font-mono); }
+svg .sub { fill: var(--muted); font-size: 12px; }
+svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .group { fill: var(--sunken); stroke: var(--line); stroke-width: 1; }
+svg .gate { fill: var(--accent); }
+svg .gate-text { fill: var(--accent-ink); font-weight: 600; font-size: 13px; }
+svg .chip { fill: var(--surface); stroke: var(--line); }
+svg .chip-b { fill: var(--bronze-soft); stroke: var(--bronze); }
+svg .chip-s { fill: var(--silver-soft); stroke: var(--silver); }
+svg .chip-g { fill: var(--gold-soft); stroke: var(--gold); }
+svg .wire { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .arrowhead { fill: var(--muted); }
+
+/* ---------- concepts ---------- */
+.concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.concept { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.concept p { font-size: 15px; }
+.here { font-size: 14px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; margin-top: auto; }
+.here b { color: var(--ink); font-weight: 600; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--surface); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; max-width: 72ch; }
+
+/* ---------- code ---------- */
+pre {
+  margin: 0; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
+  tab-size: 2;
+}
+.code { position: relative; }
+.code pre { padding-right: 84px; }
+.copy {
+  position: absolute; top: 8px; right: 8px;
+  font: 500 12px var(--font-body); color: var(--muted); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer;
+}
+.copy:hover { color: var(--ink); }
+.c { color: var(--muted); }
+
+/* ---------- tabs (row tracer) ---------- */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab {
+  font: 500 14px var(--font-body); color: var(--muted); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.tab[data-layer="bronze"][aria-selected="true"] { background: var(--bronze); border-color: var(--bronze); color: var(--surface); }
+.tab[data-layer="silver"][aria-selected="true"] { background: var(--silver); border-color: var(--silver); color: var(--surface); }
+.tab[data-layer="gold"][aria-selected="true"] { background: var(--gold); border-color: var(--gold); color: var(--surface); }
+.trace { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.trace-where { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.trace ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+
+/* ---------- RBAC ---------- */
+.roles { display: flex; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.role {
+  font: 500 14px var(--font-body); color: var(--muted); background: var(--surface);
+  border: 0; border-right: 1px solid var(--line); padding: 8px 16px; cursor: pointer;
+}
+.role:last-child { border-right: 0; }
+.role[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.role-desc { font-size: 15px; color: var(--muted); min-height: 1.6em; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--sunken); }
+td code { white-space: nowrap; }
+.method { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--muted); }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 12px; font-weight: 500; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { color: var(--ok); background: var(--ok-soft); }
+.pill.deny { color: var(--deny); background: var(--deny-soft); }
+.pill.open { color: var(--muted); background: var(--sunken); }
+.rbac-summary { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- JWT ---------- */
+textarea {
+  width: 100%; min-height: 92px; resize: vertical;
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.5; word-break: break-all;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px;
+}
+.jwt-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jwt-part { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.jwt-part h3 { font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.jwt-part pre { font-size: 12px; min-height: 120px; white-space: pre-wrap; word-break: break-all; }
+.jwt-part p { font-size: 13px; color: var(--muted); }
+.jwt-error { color: var(--deny); font-size: 14px; }
+
+/* ---------- steps ---------- */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 26px; counter-reset: step; }
+.steps > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; }
+.steps > li::before {
+  counter-increment: step; content: counter(step);
+  font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--accent); color: var(--accent);
+}
+.steps .stack { gap: 10px; }
+.steps p { font-size: 15px; }
+.expect { font-size: 14px; color: var(--muted); }
+.expect b { color: var(--ok); font-weight: 600; }
+
+footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
+  .rail {
+    top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper);
+    margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+    padding: 10px max(16px, env(safe-area-inset-left, 0px));
+    border-bottom: 1px solid var(--line);
+  }
+  .rail-title { display: none; }
+  .rail ol { flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+  .rail a { white-space: nowrap; border-left: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; }
+  .rail a[aria-current="true"] { border-bottom-color: var(--accent); }
+  .hero { padding-top: 32px; }
+  .trace { grid-template-columns: minmax(0, 1fr); }
+  .jwt-parts { grid-template-columns: minmax(0, 1fr); }
+  .jwt-part pre { min-height: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <p class="rail-title">Bronze to Gold</p>
+    <ol>
+      <li><a href="#picture">The big picture</a></li>
+      <li><a href="#concepts">Concepts</a></li>
+      <li><a href="#trace">Follow one row</a></li>
+      <li><a href="#rbac">Who can do what</a></li>
+      <li><a href="#token">Inside a token</a></li>
+      <li><a href="#run">Run it yourself</a></li>
+      <li><a href="#code">Code map</a></li>
+      <li><a href="#fix">When it breaks</a></li>
+      <li><a href="#azure">Going to real Azure</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <div class="hero" id="top">
+      <span class="eyebrow">Local Azure-style Data Platform · learning guide</span>
+      <h1>Bronze to Gold</h1>
+      <p class="lede">A FastAPI service that takes a CSV upload, stores it in Azure Blob Storage, loads it into Azure Cosmos DB, and refines it in three layers. It runs entirely on your laptop. This guide explains every idea it uses, then gets it running.</p>
+      <div class="layers" aria-label="The three data layers">
+        <span class="layer-tag t-bronze">bronze · raw</span>
+        <span class="layer-tag t-silver">silver · clean</span>
+        <span class="layer-tag t-gold">gold · summarised</span>
+      </div>
+      <div class="facts">
+        <div><b>35,000</b><span>CSV rows in the sample dataset</span></div>
+        <div><b>180</b><span>gold summaries (5 products × 36 months)</span></div>
+        <div><b>4</b><span>roles, from viewer to admin</span></div>
+        <div><b>98</b><span>automated tests</span></div>
+      </div>
+      <p class="muted" style="font-size:14px">Assumes you can read Python and use a terminal. No Azure, data-engineering or security background needed.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <section id="picture">
+      <header>
+        <span class="eyebrow">1 · The big picture</span>
+        <h2>One request, two storage services</h2>
+      </header>
+      <p>You send a request to the API. It first checks who you are and whether your role allows the action. Files go to <strong>Blob Storage</strong>, which holds files. Records go to <strong>Cosmos DB</strong>, which holds JSON documents you can query. Both run locally as Docker containers that behave like the real Azure services.</p>
+      <figure class="figure">
+        <svg viewBox="0 0 760 330" role="img" aria-labelledby="dia-title">
+          <title id="dia-title">Architecture: a client calls the FastAPI app, which checks the role and then reads and writes Blob Storage containers and Cosmos DB containers.</title>
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" class="arrowhead"/>
+            </marker>
+          </defs>
+
+          <!-- client -->
+          <rect class="box" x="10" y="130" width="125" height="70" rx="8"/>
+          <text x="72" y="161" text-anchor="middle" font-weight="600" font-size="15">Client</text>
+          <text x="72" y="181" text-anchor="middle" class="sub">curl · Swagger UI</text>
+          <path class="wire" d="M135,165 L186,165" marker-end="url(#arr)"/>
+
+          <!-- api -->
+          <rect class="box" x="190" y="40" width="205" height="250" rx="10"/>
+          <text x="292" y="68" text-anchor="middle" font-weight="600" font-size="15">FastAPI app</text>
+          <text x="292" y="86" text-anchor="middle" class="sub mono">app/main.py</text>
+          <rect class="gate" x="206" y="104" width="173" height="44" rx="6"/>
+          <text x="292" y="123" text-anchor="middle" class="gate-text">Auth + role check</text>
+          <text x="292" y="139" text-anchor="middle" class="gate-text mono" font-size="11" font-weight="500">require_role()</text>
+          <rect class="chip" x="206" y="160" width="173" height="40" rx="6"/>
+          <text x="292" y="185" text-anchor="middle" font-size="13">Endpoints</text>
+          <rect class="chip" x="206" y="212" width="173" height="62" rx="6"/>
+          <text x="292" y="236" text-anchor="middle" font-size="13">Background job</text>
+          <text x="292" y="256" text-anchor="middle" class="sub mono" font-size="11">bronze → silver → gold</text>
+
+          <!-- wires to storage -->
+          <path class="wire" d="M395,120 C420,120 420,80 446,80" marker-end="url(#arr)"/>
+          <path class="wire" d="M395,220 C420,220 420,250 446,250" marker-end="url(#arr)"/>
+
+          <!-- blob -->
+          <rect class="group" x="450" y="10" width="300" height="142" rx="10"/>
+          <text x="466" y="34" font-weight="600" font-size="14">Blob Storage</text>
+          <text x="734" y="34" text-anchor="end" class="sub mono" font-size="11">Azurite · :10000</text>
+          <rect class="chip" x="462" y="50" width="136" height="38" rx="6"/>
+          <text x="530" y="74" text-anchor="middle" class="mono" font-size="12">uploads</text>
+          <rect class="chip chip-b" x="606" y="50" width="136" height="38" rx="6"/>
+          <text x="674" y="74" text-anchor="middle" class="mono" font-size="12">bronze</text>
+          <rect class="chip chip-s" x="462" y="98" width="136" height="38" rx="6"/>
+          <text x="530" y="122" text-anchor="middle" class="mono" font-size="12">silver</text>
+          <rect class="chip chip-g" x="606" y="98" width="136" height="38" rx="6"/>
+          <text x="674" y="122" text-anchor="middle" class="mono" font-size="12">gold</text>
+
+          <!-- cosmos -->
+          <rect class="group" x="450" y="178" width="300" height="142" rx="10"/>
+          <text x="466" y="202" font-weight="600" font-size="14">Cosmos DB</text>
+          <text x="734" y="202" text-anchor="end" class="sub mono" font-size="11">emulator · :8081</text>
+          <rect class="chip" x="462" y="218" width="136" height="38" rx="6"/>
+          <text x="530" y="242" text-anchor="middle" class="mono" font-size="12">users</text>
+          <rect class="chip" x="606" y="218" width="136" height="38" rx="6"/>
+          <text x="674" y="242" text-anchor="middle" class="mono" font-size="12">ingestion_jobs</text>
+          <rect class="chip chip-b" x="462" y="266" width="136" height="38" rx="6"/>
+          <text x="530" y="290" text-anchor="middle" class="mono" font-size="12">bronze_rows</text>
+          <rect class="chip chip-g" x="606" y="266" width="136" height="38" rx="6"/>
+          <text x="674" y="290" text-anchor="middle" class="mono" font-size="11">gold_demand_summary</text>
+        </svg>
+        <figcaption>Coloured boxes are the medallion layers. Silver lives only in Blob Storage, as JSON Lines files; gold is written to both stores.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="concepts">
+      <header>
+        <span class="eyebrow">2 · Concepts</span>
+        <h2>Eight ideas, in the order you meet them</h2>
+      </header>
+      <div class="concepts">
+        <article class="concept">
+          <h3>Emulators</h3>
+          <p>Local programs that answer the same API calls as the real Azure services. Your code can't tell the difference, so you develop for free and offline. Switching to real Azure means changing a connection string, not code.</p>
+          <p class="here"><b>Here:</b> Azurite (Blob, port 10000) and the Cosmos DB emulator (port 8081), started with <code>docker compose up -d</code>.</p>
+        </article>
+        <article class="concept">
+          <h3>Blob Storage</h3>
+          <p>Cloud storage for files. You create <em>containers</em> (like top-level folders) and put <em>blobs</em> (files) in them. A <code>/</code> in a blob name like <code>raw/123/data.csv</code> just makes it look like a folder path.</p>
+          <p class="here"><b>Here:</b> four containers: <code>uploads</code>, <code>bronze</code>, <code>silver</code>, <code>gold</code>. See <code>app/clients.py</code>.</p>
+        </article>
+        <article class="concept">
+          <h3>Cosmos DB</h3>
+          <p>A database of JSON documents. A <em>database</em> holds <em>containers</em>; a container holds <em>documents</em>, each with a unique <code>id</code>. You query them with a SQL-like language: <code>SELECT * FROM c WHERE c.product_id = "P001"</code>.</p>
+          <p class="here"><b>Here:</b> database <code>day2_lab</code> with four containers. One document per CSV row in <code>bronze_rows</code>.</p>
+        </article>
+        <article class="concept">
+          <h3>Partition key</h3>
+          <p>Every Cosmos container names one field as its partition key. Documents with the same value are stored together. Queries that name the value are cheap, and batched writes must all share one value.</p>
+          <p class="here"><b>Here:</b> <code>bronze_rows</code> uses <code>/upload_id</code>, so a whole file is written in batches of 100. <code>gold_demand_summary</code> uses <code>/product_id</code>, because people query by product.</p>
+        </article>
+        <article class="concept">
+          <h3>Medallion layers</h3>
+          <p>A way to organise data by how refined it is. <strong>Bronze</strong> keeps data exactly as it arrived. <strong>Silver</strong> is cleaned, typed and checked. <strong>Gold</strong> is summarised for the people who use it. If a cleaning rule changes, you rebuild silver and gold from bronze; you never need the original file again.</p>
+          <p class="here"><b>Here:</b> <code>app/pipeline/bronze.py</code>, <code>silver.py</code>, <code>gold.py</code>. Section 3 shows one row going through all three.</p>
+        </article>
+        <article class="concept">
+          <h3>Background jobs</h3>
+          <p>Loading 35,000 rows takes over a minute, too long to keep an HTTP request open. So the API checks the file, replies <code>202 Accepted</code> with a <code>job_id</code> straight away, and does the work afterwards. You poll the job to see progress.</p>
+          <p class="here"><b>Here:</b> FastAPI <code>BackgroundTasks</code>; job status is saved in the Cosmos <code>ingestion_jobs</code> container (<code>app/jobs.py</code>).</p>
+        </article>
+        <article class="concept">
+          <h3>Authentication vs authorization</h3>
+          <p><strong>Authentication</strong> asks who you are: a username and password. <strong>Authorization</strong> asks what you may do. Failing the first gives <code>401 Unauthorized</code>. Passing it but lacking permission gives <code>403 Forbidden</code>.</p>
+          <p class="here"><b>Here:</b> <code>current_user()</code> authenticates, <code>require_role()</code> authorizes. Both are in <code>app/auth.py</code>.</p>
+        </article>
+        <article class="concept">
+          <h3>JWT and RBAC</h3>
+          <p>After login the server gives you a <strong>JWT</strong>, a signed token you send with each request so you don't re-send your password. <strong>RBAC</strong> (role-based access control) gives each user one role, and each endpoint a minimum role.</p>
+          <p class="here"><b>Here:</b> roles <code>viewer</code> &lt; <code>analyst</code> &lt; <code>ingestor</code> &lt; <code>admin</code>. Sections 4 and 5 let you try both.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="trace">
+      <header>
+        <span class="eyebrow">3 · Follow one row</span>
+        <h2>The first line of the CSV, layer by layer</h2>
+      </header>
+      <p>These are the real values the pipeline produces for row 1 of <code>demand_forecasting_data.csv</code>. Step through to see what each layer changes.</p>
+      <div class="tabs" role="tablist" aria-label="Pipeline layer">
+        <button class="tab" role="tab" id="tab-csv" data-step="csv" aria-selected="true">CSV line</button>
+        <button class="tab" role="tab" id="tab-bronze" data-step="bronze" data-layer="bronze" aria-selected="false">Bronze</button>
+        <button class="tab" role="tab" id="tab-silver" data-step="silver" data-layer="silver" aria-selected="false">Silver</button>
+        <button class="tab" role="tab" id="tab-gold" data-step="gold" data-layer="gold" aria-selected="false">Gold</button>
+      </div>
+      <div class="trace" role="tabpanel" aria-live="polite">
+        <div class="stack" style="gap:8px">
+          <span class="trace-where" id="trace-where"></span>
+          <pre id="trace-code"></pre>
+        </div>
+        <ul id="trace-notes"></ul>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="rbac">
+      <header>
+        <span class="eyebrow">4 · Who can do what</span>
+        <h2>Pick a role</h2>
+      </header>
+      <p>Each role includes everything the roles to its left can do. The table shows what the API answers when a user with that role calls each endpoint.</p>
+      <div class="roles" role="group" aria-label="Role">
+        <button class="role" data-role="viewer" aria-pressed="false">viewer</button>
+        <button class="role" data-role="analyst" aria-pressed="true">analyst</button>
+        <button class="role" data-role="ingestor" aria-pressed="false">ingestor</button>
+        <button class="role" data-role="admin" aria-pressed="false">admin</button>
+      </div>
+      <p class="role-desc" id="role-desc"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Endpoint</th><th>What it does</th><th>Needs</th><th>Response</th></tr></thead>
+          <tbody id="rbac-body"></tbody>
+        </table>
+      </div>
+      <p class="rbac-summary" id="rbac-summary"></p>
+      <div class="callout stack" style="gap:8px">
+        <p><strong>Why the role is read from the database.</strong> The token contains the role, but the server ignores it and loads the user's current role from Cosmos on every request. If an admin demotes or deletes someone, it takes effect on their next request instead of when their token expires. <code>tests/test_auth.py</code> checks exactly this.</p>
+      </div>
+      <div class="code">
+        <pre><span class="c"># app/main.py: one line per endpoint declares its minimum role</span>
+@app.get("/files", dependencies=[Depends(require_role("analyst"))])
+def list_files(prefix: str | None = None):
+    ...</pre>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="token">
+      <header>
+        <span class="eyebrow">5 · Inside a token</span>
+        <h2>A JWT is readable by anyone, and forgeable by no one</h2>
+      </header>
+      <p>A token is three Base64 strings joined by dots. Paste one from <code>POST /auth/token</code> below; it is decoded in your browser and sent nowhere. The sample was issued to a user called <code>alice</code> with the role <code>analyst</code>.</p>
+      <label for="jwt-input" class="eyebrow">Token</label>
+      <textarea id="jwt-input" spellcheck="false">eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJzdWIiOiAiYWxpY2UiLCAicm9sZSI6ICJhbmFseXN0IiwgImlhdCI6IDE3OTYxNDkxNTYsICJleHAiOiAxNzk2MTUyNzU2fQ.9D_P59j878K-Sd1mmbAK2Iqilvso3LpmWJC-zGCzsNE</textarea>
+      <p class="jwt-error" id="jwt-error" hidden></p>
+      <div class="jwt-parts">
+        <div class="jwt-part">
+          <h3><span class="dot" style="background:var(--silver)"></span>Header</h3>
+          <pre id="jwt-header"></pre>
+          <p>Which algorithm signed it. HS256 means HMAC-SHA256 with a shared secret.</p>
+        </div>
+        <div class="jwt-part">
+          <h3><span class="dot" style="background:var(--accent)"></span>Payload</h3>
+          <pre id="jwt-payload"></pre>
+          <p id="jwt-times">Who the token is for, and when it expires.</p>
+        </div>
+        <div class="jwt-part">
+          <h3><span class="dot" style="background:var(--gold)"></span>Signature</h3>
+          <pre id="jwt-sig"></pre>
+          <p>HMAC of <code>header.payload</code> using <code>JWT_SECRET</code>. Only the server knows the secret, so it can't be checked here.</p>
+        </div>
+      </div>
+      <div class="callout stack" style="gap:8px">
+        <p><strong>Try to cheat.</strong> If you change <code>"analyst"</code> to <code>"admin"</code> in the payload and re-encode it, the signature no longer matches. <code>decode_token()</code> recomputes the HMAC, sees the difference and returns <code>401 invalid token: bad signature</code>. The payload is not encrypted, so never put secrets in it.</p>
+      </div>
+      <div class="code">
+        <pre><span class="c"># app/auth.py</span>
+def decode_token(token):
+    header, payload, signature = token.split(".")
+    if not hmac.compare_digest(signature, sign(f"{header}.{payload}")):
+        raise ValueError("bad signature")
+    claims = json.loads(unb64(payload))
+    if claims["exp"] &lt; time.time():
+        raise ValueError("token expired")
+    return claims</pre>
+      </div>
+      <p>Passwords are never stored. The <code>users</code> container keeps a salted PBKDF2 hash, which runs SHA-256 200,000 times so guessing is slow:</p>
+      <pre>pbkdf2_sha256$200000$8Bz51RpxUG1a73ca3UIDlA$jQ6oGBTDe1wiwtUC-GpSlpUeqGoPPKOmIjEIfv2XWpg
+<span class="c">algorithm     rounds  salt (random per user)  hash</span></pre>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="run">
+      <header>
+        <span class="eyebrow">6 · Run it yourself</span>
+        <h2>From nothing to a gold summary in about ten minutes</h2>
+      </header>
+      <p>You need <strong>Python 3.10 or newer</strong>, <strong>Docker Desktop</strong> (running), and the project folder. Run every command from inside <code>data_platform/</code>. The commands are for Windows PowerShell or Git Bash; on macOS or Linux, use <code>source .venv/bin/activate</code> instead.</p>
+      <ol class="steps">
+        <li>
+          <div class="stack">
+            <h3>Start the two emulators</h3>
+            <div class="code"><pre>docker compose up -d
+docker ps</pre></div>
+            <p class="expect">Expect two containers, <b>azurite</b> and <b>cosmos</b>, with status "Up". The Cosmos emulator can take a minute before it answers.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Create a virtual environment and install packages</h3>
+            <div class="code"><pre>python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt</pre></div>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Start the API</h3>
+            <div class="code"><pre>uvicorn app.main:app --reload</pre></div>
+            <p class="expect">Open <a href="http://127.0.0.1:8000/health">127.0.0.1:8000/health</a>. Expect <b>"status": "healthy"</b> with both checks <code>ok: true</code>. On first start the API also creates the admin user.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Run the system check</h3>
+            <p>Open <a href="http://127.0.0.1:8000/check?run=1">127.0.0.1:8000/check?run=1</a>. The page runs 24 real checks covering connections, login, files, the full pipeline and the role rules, then deletes its test data.</p>
+            <p class="expect">Expect <b>Everything works · 24 passed</b> in about 10 seconds. A failed check names the endpoint and the reason; the next steps show each part by hand.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Log in through the interactive docs</h3>
+            <p>Open <a href="http://127.0.0.1:8000/docs">127.0.0.1:8000/docs</a>, click <strong>Authorize</strong>, and enter <code>admin</code> / <code>admin123</code>. Every request you send from that page now carries your token.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Upload the CSV</h3>
+            <p>In the docs page, open <code>POST /csv/ingest</code>, click <strong>Try it out</strong>, choose <code>demand_forecasting_data.csv</code> and execute. Or from a terminal:</p>
+            <div class="code"><pre>curl -d "username=admin&amp;password=admin123" http://127.0.0.1:8000/auth/token
+<span class="c"># copy access_token from the reply, then:</span>
+curl -H "Authorization: Bearer &lt;token&gt;" -F "file=@demand_forecasting_data.csv" http://127.0.0.1:8000/csv/ingest</pre></div>
+            <p class="expect">Expect <b>202</b> and a <code>job_id</code> such as <code>20261201T163310-1011537a</code>.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Watch the job</h3>
+            <div class="code"><pre>curl -H "Authorization: Bearer &lt;token&gt;" http://127.0.0.1:8000/jobs/&lt;job_id&gt;</pre></div>
+            <p class="expect">Each stage moves from <code>pending</code> to <code>running</code> to <b>succeeded</b>. Bronze takes about 1.5 minutes for 35,000 rows; silver and gold take a few seconds.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Read the gold layer</h3>
+            <div class="code"><pre>curl -H "Authorization: Bearer &lt;token&gt;" "http://127.0.0.1:8000/gold/summary?upload_id=&lt;job_id&gt;&amp;product_id=P002"</pre></div>
+            <p class="expect">Expect 36 documents, one per month. The first has <b>"total_demand": 9003724</b> for January 2023.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>See RBAC refuse something</h3>
+            <p>As admin, create a viewer with <code>POST /users</code> using the body <code>{"username": "alice", "password": "alice-pass", "role": "viewer"}</code>. Log in as alice and try <code>POST /files</code>.</p>
+            <p class="expect">Expect <b>403</b>: <code>role 'viewer' cannot do this - requires 'ingestor' or higher</code>.</p>
+          </div>
+        </li>
+        <li>
+          <div class="stack">
+            <h3>Run the tests</h3>
+            <div class="code"><pre>pytest</pre></div>
+            <p class="expect">Expect <b>98 passed</b>. The tests use their own containers and a separate database, and delete them afterwards, so your data is safe.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="code">
+      <header>
+        <span class="eyebrow">7 · Code map</span>
+        <h2>Where to look for what</h2>
+      </header>
+      <p>Read the files in this order. Each one only depends on the ones above it.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>app/config.py</code></td><td>Reads every setting from environment variables or <code>.env</code>, with emulator defaults.</td></tr>
+            <tr><td><code>app/clients.py</code></td><td>Creates the Blob and Cosmos clients once, and each container on first use.</td></tr>
+            <tr><td><code>app/pipeline/bronze.py</code></td><td>Validates the CSV, stores the original file, writes one Cosmos document per row in batches.</td></tr>
+            <tr><td><code>app/pipeline/silver.py</code></td><td>Converts types, applies the business rules, removes duplicates, records rejected rows with reasons.</td></tr>
+            <tr><td><code>app/pipeline/gold.py</code></td><td>Groups clean rows by product and month, writes summaries to Cosmos and a CSV to Blob.</td></tr>
+            <tr><td><code>app/jobs.py</code></td><td>Creates jobs, runs the stages in order, saves each stage's result or error.</td></tr>
+            <tr><td><code>app/auth.py</code></td><td>Password hashing, JWT creation and checking, <code>require_role()</code>, login and user endpoints.</td></tr>
+            <tr><td><code>app/main.py</code></td><td>All other endpoints, each with its minimum role.</td></tr>
+            <tr><td><code>tests/</code></td><td>Cleaning rules, every endpoint, and the role × endpoint matrix.</td></tr>
+            <tr><td><code>scripts/ingest_csv.py</code></td><td>Runs the same pipeline from the command line, without the API.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="fix">
+      <header>
+        <span class="eyebrow">8 · When it breaks</span>
+        <h2>Common problems</h2>
+      </header>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>You see</th><th>Cause</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr><td><code>/health</code> returns 503, <code>blob_storage</code> "actively refused"</td><td>The Azurite container has stopped.</td><td><code>docker compose up -d</code>, or <code>docker start azurite</code> if you started it by hand.</td></tr>
+            <tr><td><code>/health</code> returns 503 for <code>cosmos_db</code></td><td>The Cosmos emulator is stopped or still starting.</td><td>Wait a minute, then check <code>docker logs</code> for the cosmos container.</td></tr>
+            <tr><td><code>docker compose up</code> says a port is already allocated</td><td>Containers you started by hand already use ports 10000 and 8081.</td><td>Keep using those, or stop them first with <code>docker stop</code>.</td></tr>
+            <tr><td><code>401 not authenticated</code></td><td>No token was sent.</td><td>Log in with <code>POST /auth/token</code>, or click Authorize in <code>/docs</code>.</td></tr>
+            <tr><td><code>401 invalid token: token expired</code></td><td>Tokens last 60 minutes.</td><td>Log in again. Change <code>TOKEN_TTL_MINUTES</code> to adjust.</td></tr>
+            <tr><td><code>403 ... requires 'ingestor'</code></td><td>Your role is too low for this endpoint.</td><td>Ask an admin to <code>PATCH /users/&lt;you&gt;</code> with a higher role.</td></tr>
+            <tr><td><code>400 CSV is missing columns needed for silver/gold</code></td><td>The CSV isn't the demand-forecast format.</td><td>Add <code>?run_pipeline=false</code> to load it into bronze only.</td></tr>
+            <tr><td>A job stays <code>failed</code></td><td>One stage raised an error.</td><td><code>GET /jobs/&lt;id&gt;</code> shows the stage, error and traceback. Fix it, then <code>POST /jobs/&lt;id&gt;/rerun</code>.</td></tr>
+            <tr><td>VS Code underlines imports as missing</td><td>The editor uses a different Python.</td><td>Run <strong>Python: Select Interpreter</strong> and pick <code>.venv</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="azure">
+      <header>
+        <span class="eyebrow">9 · Going to real Azure</span>
+        <h2>Same code, three changed settings</h2>
+      </header>
+      <p>Copy <code>.env.example</code> to <code>.env</code> and set the values from the Azure Portal. Containers and the database are created on first use.</p>
+      <div class="code"><pre>AZURE_STORAGE_CONNECTION_STRING=DefaultEndpointsProtocol=https;AccountName=&lt;account&gt;;AccountKey=&lt;key&gt;;EndpointSuffix=core.windows.net
+COSMOS_ENDPOINT=https://&lt;account&gt;.documents.azure.com:443/
+COSMOS_KEY=&lt;primary key&gt;
+
+<span class="c"># and replace the development defaults:</span>
+JWT_SECRET=&lt;output of: python -c "import secrets; print(secrets.token_urlsafe(32))"&gt;
+BOOTSTRAP_ADMIN_PASSWORD=&lt;a real password&gt;</pre></div>
+      <p>A further step for production is to replace account keys with Microsoft Entra ID. The app would use <code>DefaultAzureCredential</code>, and Azure's own RBAC would grant it roles such as <em>Storage Blob Data Contributor</em> and <em>Cosmos DB Built-in Data Contributor</em> on only the containers it needs. The emulators don't support that, which is why this project uses keys locally.</p>
+    </section>
+
+    <footer>Bronze to Gold · a guide to the <code>data_platform</code> project. Sample values on this page come from running the real pipeline on <code>demand_forecasting_data.csv</code>.</footer>
+  </main>
+</div>
+
+<script>
+(() => {
+  /* ---------- copy buttons ---------- */
+  document.querySelectorAll(".code").forEach((wrap) => {
+    const pre = wrap.querySelector("pre");
+    const btn = document.createElement("button");
+    btn.className = "copy"; btn.type = "button"; btn.textContent = "Copy";
+    btn.addEventListener("click", async () => {
+      const text = pre.innerText.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n").trim();
+      try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+      catch { btn.textContent = "Select to copy"; }
+      setTimeout(() => (btn.textContent = "Copy"), 1600);
+    });
+    wrap.appendChild(btn);
+  });
+
+  /* ---------- row tracer ---------- */
+  const steps = {
+    csv: {
+      where: "demand_forecasting_data.csv · line 2",
+      code: "Date,Product_ID,Base_Sales,Marketing_Campaign,Marketing_Effect,Seasonal_Trend,Seasonal_Effect,Price,Discount,Competitor_Price,Stock_Availability,Public_Holiday,Demand\n2023-01-01,P002,65,Social Media,1.6342700889981565,Spring,1.0,73.49605852848562,0.078198422618669,64.17341815128772,491,False,60570",
+      notes: [
+        "A header line and 35,000 data lines. Every value is just text.",
+        "Before anything is stored, the API checks the file is UTF-8, has a header with unique names, and has at least one row. Otherwise it answers 400.",
+      ],
+    },
+    bronze: {
+      where: "Cosmos · day2_lab / bronze_rows   (also the original file in Blob: bronze/raw/<upload_id>/)",
+      code: JSON.stringify({
+        id: "20261201T163310-1011537a-1",
+        upload_id: "20261201T163310-1011537a",
+        row_number: 1,
+        source_blob: "raw/20261201T163310-1011537a/demand_forecasting_data.csv",
+        ingested_at: "2026-12-01T18:19:16.227657+00:00",
+        data: {
+          Date: "2023-01-01", Product_ID: "P002", Base_Sales: "65", Marketing_Campaign: "Social Media",
+          Marketing_Effect: "1.6342700889981565", Seasonal_Trend: "Spring", Seasonal_Effect: "1.0",
+          Price: "73.49605852848562", Discount: "0.078198422618669", Competitor_Price: "64.17341815128772",
+          Stock_Availability: "491", Public_Holiday: "False", Demand: "60570",
+        },
+      }, null, 2),
+      notes: [
+        "Values are still strings. Bronze never changes the data.",
+        "Lineage fields record which upload and file the row came from, and when.",
+        "The row sits under \"data\", so a CSV column named \"id\" could never overwrite the document id.",
+        "Partition key is upload_id, so the 35,000 rows are written in 350 batches of 100.",
+      ],
+    },
+    silver: {
+      where: "Blob · silver/<upload_id>/clean.jsonl   (one JSON object per line)",
+      code: JSON.stringify({
+        row_number: 1, date: "2023-01-01", product_id: "P002", base_sales: 65,
+        marketing_campaign: "Social Media", marketing_effect: 1.6343, seasonal_trend: "Spring",
+        seasonal_effect: 1.0, price: 73.5, discount: 0.0782, competitor_price: 64.17,
+        stock_availability: 491, public_holiday: false, demand: 60570,
+        year_month: "2023-01", final_price: 67.75, price_gap_vs_competitor: 3.58,
+      }, null, 2),
+      notes: [
+        "Real types: numbers, a boolean, and a validated date. Column names are snake_case.",
+        "Business rules checked: price above 0, discount between 0 and 1, known campaign and season, no negative counts.",
+        "Three derived columns: year_month, final_price (73.50 × (1 − 0.0782) = 67.75) and the gap to the competitor's price.",
+        "Rows that fail a rule go to rejected.jsonl with the reason, for example \"price must be > 0\".",
+      ],
+    },
+    gold: {
+      where: "Cosmos · day2_lab / gold_demand_summary   (also gold/<upload_id>/demand_monthly_summary.csv)",
+      code: JSON.stringify({
+        id: "20261201T163310-1011537a_P002_2023-01",
+        upload_id: "20261201T163310-1011537a",
+        product_id: "P002", year_month: "2023-01",
+        row_count: 189, total_demand: 9003724, avg_demand: 47638.75,
+        min_demand: 1407, max_demand: 187708,
+        avg_price: 65.08, avg_final_price: 57.14, avg_discount: 0.123,
+        avg_competitor_price: 59.16, avg_stock_availability: 253.3,
+        holiday_days: 97, top_campaign: "None",
+        campaign_counts: { "Social Media": 40, None: 41, Radio: 41, TV: 37, Email: 30 },
+      }, null, 2),
+      notes: [
+        "Our row is now one of 189 rows summarised into P002's January 2023 document.",
+        "35,000 rows become 180 documents: 5 products × 36 months.",
+        "Partition key is product_id, matching how the data is read: GET /gold/summary?product_id=P002.",
+        "This is the layer a dashboard or a forecasting model would read.",
+      ],
+    },
+  };
+  const tabs = [...document.querySelectorAll(".tab")];
+  const showStep = (key) => {
+    const s = steps[key];
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.step === key)));
+    document.getElementById("trace-where").textContent = s.where;
+    document.getElementById("trace-code").textContent = s.code;
+    const ul = document.getElementById("trace-notes");
+    ul.replaceChildren(...s.notes.map((n) => Object.assign(document.createElement("li"), { textContent: n })));
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => showStep(t.dataset.step)));
+  showStep("csv");
+
+  /* ---------- RBAC matrix ---------- */
+  const ROLES = ["viewer", "analyst", "ingestor", "admin"];
+  const ROLE_TEXT = {
+    viewer: "Reads results: gold summaries and job status.",
+    analyst: "Also reads raw and rejected rows, and downloads uploaded files.",
+    ingestor: "Also uploads files, ingests CSVs and reruns pipelines.",
+    admin: "Also deletes files and jobs, and manages users and their roles.",
+  };
+  const ENDPOINTS = [
+    ["GET", "/health", "Checks Blob and Cosmos", null],
+    ["POST", "/auth/token", "Log in, get a token", null],
+    ["GET", "/auth/me", "Who am I", "any"],
+    ["GET", "/gold/summary", "Monthly summaries", "viewer"],
+    ["GET", "/jobs", "List ingestion jobs", "viewer"],
+    ["GET", "/jobs/{id}", "Job status", "viewer"],
+    ["GET", "/files", "List uploaded files", "analyst"],
+    ["GET", "/files/{name}", "Download a file", "analyst"],
+    ["GET", "/csv/{id}/rows", "Raw bronze rows", "analyst"],
+    ["GET", "/csv/{id}/rejected", "Rows silver rejected", "analyst"],
+    ["POST", "/files", "Upload a file", "ingestor"],
+    ["POST", "/csv/ingest", "Upload and ingest a CSV", "ingestor"],
+    ["POST", "/jobs/{id}/rerun", "Rebuild silver + gold", "ingestor"],
+    ["DELETE", "/files/{name}", "Delete a file", "admin"],
+    ["DELETE", "/jobs/{id}", "Delete a job and its data", "admin"],
+    ["GET / POST", "/users", "List or create users", "admin"],
+    ["PATCH / DELETE", "/users/{name}", "Change role, delete user", "admin"],
+  ];
+  const body = document.getElementById("rbac-body");
+  const roleBtns = [...document.querySelectorAll(".role")];
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+  const showRole = (role) => {
+    roleBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.role === role)));
+    document.getElementById("role-desc").textContent = ROLE_TEXT[role];
+    let allowed = 0, denied = 0;
+    body.replaceChildren(...ENDPOINTS.map(([method, path, what, min]) => {
+      const tr = document.createElement("tr");
+      const ep = el("td"); ep.append(el("span", "method", method + " "), el("code", "", path));
+      const needs = el("td", "muted", min === null ? "public" : min === "any" ? "any login" : min);
+      const res = el("td");
+      if (min === null) res.append(el("span", "pill open", "200 · no login"));
+      else if (min === "any" || ROLES.indexOf(role) >= ROLES.indexOf(min)) { res.append(el("span", "pill ok", "allowed")); allowed++; }
+      else { res.append(el("span", "pill deny", "403 Forbidden")); denied++; }
+      tr.append(ep, el("td", "", what), needs, res);
+      return tr;
+    }));
+    document.getElementById("rbac-summary").textContent =
+      `${role}: ${allowed} protected endpoints allowed, ${denied} refused. Without any token, every protected endpoint returns 401.`;
+  };
+  roleBtns.forEach((b) => b.addEventListener("click", () => showRole(b.dataset.role)));
+  showRole("analyst");
+
+  /* ---------- JWT decoder ---------- */
+  const input = document.getElementById("jwt-input");
+  const out = { header: document.getElementById("jwt-header"), payload: document.getElementById("jwt-payload"), sig: document.getElementById("jwt-sig") };
+  const err = document.getElementById("jwt-error");
+  const times = document.getElementById("jwt-times");
+  const b64json = (part) => {
+    const b = part.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b + "=".repeat((4 - (b.length % 4)) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  };
+  const fmt = (s) => new Date(s * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const decode = () => {
+    const parts = input.value.trim().replace(/^Bearer\s+/i, "").split(".");
+    try {
+      if (parts.length !== 3) throw new Error("A JWT has exactly three parts separated by dots.");
+      const header = b64json(parts[0]);
+      const payload = b64json(parts[1]);
+      out.header.textContent = JSON.stringify(header, null, 2);
+      out.payload.textContent = JSON.stringify(payload, null, 2);
+      out.sig.textContent = parts[2];
+      if (payload.iat && payload.exp) {
+        const mins = Math.round((payload.exp - payload.iat) / 60);
+        const state = payload.exp * 1000 < Date.now() ? "It has expired, so the API would answer 401." : "It is still valid.";
+        times.textContent = `Issued ${fmt(payload.iat)}, expires ${fmt(payload.exp)} (${mins} minutes). ${state}`;
+      } else {
+        times.textContent = "Who the token is for, and when it expires.";
+      }
+      err.hidden = true;
+    } catch (e) {
+      err.textContent = e instanceof SyntaxError || e.name === "InvalidCharacterError"
+        ? "That doesn't decode as a JWT. Paste the access_token value from POST /auth/token."
+        : e.message;
+      err.hidden = false;
+    }
+  };
+  input.addEventListener("input", decode);
+  decode();
+
+  /* ---------- rail highlight ---------- */
+  const links = [...document.querySelectorAll(".rail a")];
+  const sections = links.map((a) => document.querySelector(a.getAttribute("href")));
+  const mark = () => {
+    let current = sections[0];
+    for (const s of sections) if (s.getBoundingClientRect().top < 140) current = s;
+    links.forEach((a, i) => a.setAttribute("aria-current", String(sections[i] === current)));
+  };
+  addEventListener("scroll", mark, { passive: true });
+  mark();
+})();
+</script>
+</body>
+</html>

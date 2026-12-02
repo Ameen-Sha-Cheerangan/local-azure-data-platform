@@ -1,0 +1,25 @@
+# Local Azure: Azurite (Blob Storage) + Cosmos DB emulator.
+#   docker compose up -d
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --disableTelemetry
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - azurite_data:/data
+    restart: unless-stopped
+
+  cosmos:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest
+    command: --protocol http --data-path /data
+    ports:
+      - "127.0.0.1:8081:8081"   # Cosmos endpoint
+      - "127.0.0.1:1234:1234"   # Data Explorer UI
+    volumes:
+      - cosmos_data:/data
+    restart: unless-stopped
+
+volumes:
+  azurite_data:
+  cosmos_data:
