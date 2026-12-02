@@ -43,6 +43,7 @@ class Settings:
     cosmos_key: str
     cosmos_database: str
     cosmos_bronze_container: str
+    cosmos_silver_container: str
     cosmos_gold_container: str
     cosmos_jobs_container: str
     cosmos_users_container: str
@@ -68,6 +69,7 @@ def get_settings() -> Settings:
         cosmos_key=env("COSMOS_KEY", COSMOS_EMULATOR_KEY),
         cosmos_database=env("COSMOS_DATABASE", "day2_lab"),
         cosmos_bronze_container=env("COSMOS_BRONZE_CONTAINER", "bronze_rows"),
+        cosmos_silver_container=env("COSMOS_SILVER_CONTAINER", "silver_rows"),
         cosmos_gold_container=env("COSMOS_CONTAINER", "gold_demand_summary"),
         cosmos_jobs_container=env("COSMOS_JOBS_CONTAINER", "ingestion_jobs"),
         cosmos_users_container=env("COSMOS_USERS_CONTAINER", "users"),

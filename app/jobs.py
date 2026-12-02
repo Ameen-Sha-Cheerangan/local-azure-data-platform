@@ -10,7 +10,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from app.clients import blob_container, bronze_rows, gold_summary, jobs
+from app.clients import blob_container, bronze_rows, gold_summary, jobs, silver_rows
 from app.config import get_settings
 from app.pipeline.bronze import run_bronze
 from app.pipeline.gold import run_gold
@@ -114,13 +114,13 @@ def rerun_pipeline(job_id: str) -> dict:
 def delete_job_data(job_id: str) -> dict:
     """Remove a job and everything it produced in every layer, in both stores."""
     s = get_settings()
-    deleted = {"bronze_rows": 0, "gold_docs": 0, "blobs": 0}
+    deleted = {"bronze_rows": 0, "silver_rows": 0, "gold_docs": 0, "blobs": 0}
 
-    rows = bronze_rows()
-    ids = [d["id"] for d in rows.query_items("SELECT c.id FROM c", partition_key=job_id)]
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(lambda i: rows.delete_item(i, partition_key=job_id), ids))
-    deleted["bronze_rows"] = len(ids)
+    for key, container in (("bronze_rows", bronze_rows()), ("silver_rows", silver_rows())):
+        ids = [d["id"] for d in container.query_items("SELECT c.id FROM c", partition_key=job_id)]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(lambda i, c=container: c.delete_item(i, partition_key=job_id), ids))
+        deleted[key] = len(ids)
 
     gold = gold_summary()
     docs = list(gold.query_items(

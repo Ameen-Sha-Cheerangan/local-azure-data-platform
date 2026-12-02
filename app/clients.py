@@ -57,6 +57,10 @@ def bronze_rows() -> ContainerProxy:
     return cosmos_container(get_settings().cosmos_bronze_container, "/upload_id")
 
 
+def silver_rows() -> ContainerProxy:
+    return cosmos_container(get_settings().cosmos_silver_container, "/upload_id")
+
+
 def gold_summary() -> ContainerProxy:
     return cosmos_container(get_settings().cosmos_gold_container, "/product_id")
 

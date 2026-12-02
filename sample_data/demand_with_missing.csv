@@ -1,0 +1,7 @@
+Date,Product_ID,Base_Sales,Marketing_Campaign,Marketing_Effect,Seasonal_Trend,Seasonal_Effect,Price,Discount,Competitor_Price,Stock_Availability,Public_Holiday,Demand
+2023-01-01,P002,65,Social Media,1.6342700889981565,Spring,1.0,73.49605852848562,0.078198422618669,64.17341815128772,491,False,60570
+2023-01-04,P002,80,,1.1,Spring,1.0,60,,55,200,False,5000
+04/01/2023,p003,90,tv,1.3,autumn,1.1,70,0.1,65,150,yes,7000
+2023-07-10,P004,,Radio,1.2,,1.2,50,0.05,48,,,8000
+2023-01-05,P005,70,TV,1.2,Spring,1.0,,0.1,45,100,False,3000
+2023-01-06,P001,70,TV,1.2,Spring,1.0,50,0.1,45,100,False,NA

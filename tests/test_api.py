@@ -8,6 +8,8 @@ so after POST /csv/ingest the job has already finished.
 import csv
 import io
 
+from tests.conftest import SAMPLE_DIR
+
 
 def upload(client, name, data, path="/csv/ingest", **params):
     return client.post(path, files={"file": (name, data, "text/csv")}, params=params)
@@ -91,7 +93,13 @@ def test_csv_ingest_full_pipeline(client, sample_csv):
     assert stages["bronze"]["result"]["cosmos_docs_written"] == 500
     assert stages["silver"]["result"]["clean_rows"] == 500
     assert stages["silver"]["result"]["rejected_rows"] == 0
+    assert stages["silver"]["result"]["cosmos_docs_written"] == 500
     assert stages["gold"]["result"]["cosmos_docs_written"] > 0
+    assert stages["gold"]["result"]["ml_feature_rows"] == 500
+
+    # silver rows in Cosmos are typed
+    silver = client.get(f"/csv/{job_id}/silver", params={"limit": 1}).json()["rows"][0]
+    assert silver["demand"] == 60570 and isinstance(silver["public_holiday"], bool)
 
     # bronze rows in Cosmos keep the raw strings
     rows = client.get(f"/csv/{job_id}/rows", params={"limit": 5}).json()
@@ -123,7 +131,7 @@ def test_csv_ingest_rejects_bad_rows(client, errors_csv):
     rejected = client.get(f"/csv/{job_id}/rejected").json()
     reasons = " | ".join(r["reason"] for r in rejected["rows"])
     assert rejected["total"] == 7
-    for expected in ("duplicate", "price must be > 0", "month", "could not convert",
+    for expected in ("duplicate", "price must be > 0", "unrecognised date", "could not convert",
                      "unknown campaign", "not a boolean", "column count"):
         assert expected in reasons
 
@@ -186,7 +194,8 @@ def test_delete_job_removes_all_layers(client, errors_csv):
 
     r = client.delete(f"/jobs/{job_id}")
     assert r.status_code == 200
-    assert r.json()["deleted"] == {"bronze_rows": 12, "gold_docs": 4, "blobs": 4}  # raw csv + clean + rejected + gold csv
+    # blobs: raw csv + clean.jsonl + rejected.jsonl + monthly summary csv + ml_features csv
+    assert r.json()["deleted"] == {"bronze_rows": 12, "silver_rows": 5, "gold_docs": 4, "blobs": 5}
 
     assert client.get(f"/jobs/{job_id}").status_code == 404
     assert client.get(f"/csv/{job_id}/rows").status_code == 404
@@ -200,3 +209,38 @@ def test_check_page_is_served(anon):
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/html")
     assert "<title>System Check</title>" in r.text
+
+
+def test_upload_endpoint_handles_missing_values(client):
+    """POST /upload: the assignment's endpoint name, with a file full of gaps and messy values."""
+    data = (SAMPLE_DIR / "demand_with_missing.csv").read_bytes()
+    r = client.post("/upload", files={"file": ("demand_with_missing.csv", data, "text/csv")})
+    assert r.status_code == 202
+    job_id = r.json()["job_id"]
+    job = client.get(f"/jobs/{job_id}").json()
+    assert job["status"] == "succeeded", job.get("error")
+
+    silver = job["stages"]["silver"]["result"]
+    assert silver["clean_rows"] == 4 and silver["rejected_rows"] == 2
+    assert silver["rows_with_imputed_values"] == 2
+    assert silver["imputed_values"]["Discount"] == 1 and silver["imputed_values"]["Stock_Availability"] == 1
+
+    imputed = client.get(f"/csv/{job_id}/silver", params={"imputed_only": True}).json()
+    assert imputed["count"] == 2
+    assert all(row["imputed_fields"] for row in imputed["rows"])
+
+    rejected = client.get(f"/csv/{job_id}/rejected").json()["rows"]
+    assert [r["reason"] for r in rejected] == [
+        "ValueError: missing value in required field 'Price'",
+        "ValueError: missing value in required field 'Demand'",
+    ]
+
+    r = client.get(f"/gold/{job_id}/ml-features")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/csv")
+    lines = r.text.strip().splitlines()
+    assert lines[0].startswith("date,product_id,year,month") and lines[0].endswith(",demand")
+    assert len(lines) == 1 + 4
+    assert client.get("/gold/nope/ml-features").status_code == 404
+
+    client.delete(f"/jobs/{job_id}")

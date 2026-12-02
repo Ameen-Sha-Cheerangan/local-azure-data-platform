@@ -85,6 +85,9 @@ MATRIX = [
     ("get", "/files/missing.txt", "analyst"),
     ("get", "/csv/missing/rows", "analyst"),
     ("get", "/csv/missing/rejected", "analyst"),
+    ("get", "/csv/missing/silver", "analyst"),
+    ("get", "/gold/missing/ml-features", "analyst"),
+    ("post", "/upload", "ingestor"),
     ("post", "/files", "ingestor"),
     ("post", "/csv/ingest", "ingestor"),
     ("post", "/jobs/missing-job/rerun", "ingestor"),
@@ -98,7 +101,7 @@ MATRIX = [
 @pytest.mark.parametrize("role", ROLES)
 def test_rbac_matrix(anon, role_headers, method, path, minimum, role):
     kwargs = {"headers": role_headers[role]}
-    if method == "post" and path in ("/files", "/csv/ingest"):
+    if method == "post" and path in ("/files", "/csv/ingest", "/upload"):
         kwargs["files"] = {"file": ("rbac.txt", b"x", "text/plain")}  # rejected as non-csv on /csv/ingest
     r = getattr(anon, method)(path, **kwargs)
 

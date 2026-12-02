@@ -311,7 +311,7 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
         <div><b>35,000</b><span>CSV rows in the sample dataset</span></div>
         <div><b>180</b><span>gold summaries (5 products × 36 months)</span></div>
         <div><b>4</b><span>roles, from viewer to admin</span></div>
-        <div><b>98</b><span>automated tests</span></div>
+        <div><b>146</b><span>automated tests</span></div>
       </div>
       <p class="muted" style="font-size:14px">Assumes you can read Python and use a terminal. No Azure, data-engineering or security background needed.</p>
     </div>
@@ -324,7 +324,7 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
       </header>
       <p>You send a request to the API. It first checks who you are and whether your role allows the action. Files go to <strong>Blob Storage</strong>, which holds files. Records go to <strong>Cosmos DB</strong>, which holds JSON documents you can query. Both run locally as Docker containers that behave like the real Azure services.</p>
       <figure class="figure">
-        <svg viewBox="0 0 760 330" role="img" aria-labelledby="dia-title">
+        <svg viewBox="0 0 760 378" role="img" aria-labelledby="dia-title">
           <title id="dia-title">Architecture: a client calls the FastAPI app, which checks the role and then reads and writes Blob Storage containers and Cosmos DB containers.</title>
           <defs>
             <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -369,7 +369,7 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
           <text x="674" y="122" text-anchor="middle" class="mono" font-size="12">gold</text>
 
           <!-- cosmos -->
-          <rect class="group" x="450" y="178" width="300" height="142" rx="10"/>
+          <rect class="group" x="450" y="178" width="300" height="190" rx="10"/>
           <text x="466" y="202" font-weight="600" font-size="14">Cosmos DB</text>
           <text x="734" y="202" text-anchor="end" class="sub mono" font-size="11">emulator · :8081</text>
           <rect class="chip" x="462" y="218" width="136" height="38" rx="6"/>
@@ -378,10 +378,12 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
           <text x="674" y="242" text-anchor="middle" class="mono" font-size="12">ingestion_jobs</text>
           <rect class="chip chip-b" x="462" y="266" width="136" height="38" rx="6"/>
           <text x="530" y="290" text-anchor="middle" class="mono" font-size="12">bronze_rows</text>
-          <rect class="chip chip-g" x="606" y="266" width="136" height="38" rx="6"/>
-          <text x="674" y="290" text-anchor="middle" class="mono" font-size="11">gold_demand_summary</text>
+          <rect class="chip chip-s" x="606" y="266" width="136" height="38" rx="6"/>
+          <text x="674" y="290" text-anchor="middle" class="mono" font-size="12">silver_rows</text>
+          <rect class="chip chip-g" x="462" y="314" width="280" height="38" rx="6"/>
+          <text x="602" y="338" text-anchor="middle" class="mono" font-size="12">gold_demand_summary</text>
         </svg>
-        <figcaption>Coloured boxes are the medallion layers. Silver lives only in Blob Storage, as JSON Lines files; gold is written to both stores.</figcaption>
+        <figcaption>Coloured boxes are the medallion layers. Every layer is written to both stores: files in Blob Storage, documents in Cosmos DB. The ML feature table is a Gold file in Blob.</figcaption>
       </figure>
     </section>
 
@@ -410,11 +412,11 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
         <article class="concept">
           <h3>Partition key</h3>
           <p>Every Cosmos container names one field as its partition key. Documents with the same value are stored together. Queries that name the value are cheap, and batched writes must all share one value.</p>
-          <p class="here"><b>Here:</b> <code>bronze_rows</code> uses <code>/upload_id</code>, so a whole file is written in batches of 100. <code>gold_demand_summary</code> uses <code>/product_id</code>, because people query by product.</p>
+          <p class="here"><b>Here:</b> <code>bronze_rows</code> and <code>silver_rows</code> use <code>/upload_id</code>, so a whole file is written in batches of 100. <code>gold_demand_summary</code> uses <code>/product_id</code>, because people query by product.</p>
         </article>
         <article class="concept">
           <h3>Medallion layers</h3>
-          <p>A way to organise data by how refined it is. <strong>Bronze</strong> keeps data exactly as it arrived. <strong>Silver</strong> is cleaned, typed and checked. <strong>Gold</strong> is summarised for the people who use it. If a cleaning rule changes, you rebuild silver and gold from bronze; you never need the original file again.</p>
+          <p>A way to organise data by how refined it is. <strong>Bronze</strong> keeps data exactly as it arrived. <strong>Silver</strong> fills gaps, standardises spelling and formats, fixes types and removes bad or duplicate rows. <strong>Gold</strong> shapes it for its users: a summary for people, a feature table for models. If a cleaning rule changes, you rebuild silver and gold from bronze; you never need the original file again.</p>
           <p class="here"><b>Here:</b> <code>app/pipeline/bronze.py</code>, <code>silver.py</code>, <code>gold.py</code>. Section 3 shows one row going through all three.</p>
         </article>
         <article class="concept">
@@ -446,7 +448,8 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
         <button class="tab" role="tab" id="tab-csv" data-step="csv" aria-selected="true">CSV line</button>
         <button class="tab" role="tab" id="tab-bronze" data-step="bronze" data-layer="bronze" aria-selected="false">Bronze</button>
         <button class="tab" role="tab" id="tab-silver" data-step="silver" data-layer="silver" aria-selected="false">Silver</button>
-        <button class="tab" role="tab" id="tab-gold" data-step="gold" data-layer="gold" aria-selected="false">Gold</button>
+        <button class="tab" role="tab" id="tab-gold" data-step="gold" data-layer="gold" aria-selected="false">Gold · business</button>
+        <button class="tab" role="tab" id="tab-ml" data-step="ml" data-layer="gold" aria-selected="false">Gold · ML</button>
       </div>
       <div class="trace" role="tabpanel" aria-live="polite">
         <div class="stack" style="gap:8px">
@@ -569,8 +572,8 @@ pip install -r requirements.txt</pre></div>
         <li>
           <div class="stack">
             <h3>Run the system check</h3>
-            <p>Open <a href="http://127.0.0.1:8000/check?run=1">127.0.0.1:8000/check?run=1</a>. The page runs 24 real checks covering connections, login, files, the full pipeline and the role rules, then deletes its test data.</p>
-            <p class="expect">Expect <b>Everything works · 24 passed</b> in about 10 seconds. A failed check names the endpoint and the reason; the next steps show each part by hand.</p>
+            <p>Open <a href="http://127.0.0.1:8000/check?run=1">127.0.0.1:8000/check?run=1</a>. The page runs 27 real checks covering connections, login, files, the full pipeline (including missing values and the ML table) and the role rules, then deletes its test data.</p>
+            <p class="expect">Expect <b>Everything works · 27 passed</b> in about 10 seconds. A failed check names the endpoint and the reason; the next steps show each part by hand.</p>
           </div>
         </li>
         <li>
@@ -582,10 +585,10 @@ pip install -r requirements.txt</pre></div>
         <li>
           <div class="stack">
             <h3>Upload the CSV</h3>
-            <p>In the docs page, open <code>POST /csv/ingest</code>, click <strong>Try it out</strong>, choose <code>demand_forecasting_data.csv</code> and execute. Or from a terminal:</p>
+            <p>In the docs page, open <code>POST /upload</code>, click <strong>Try it out</strong>, choose <code>demand_forecasting_data.csv</code> and execute. Or from a terminal:</p>
             <div class="code"><pre>curl -d "username=admin&amp;password=admin123" http://127.0.0.1:8000/auth/token
 <span class="c"># copy access_token from the reply, then:</span>
-curl -H "Authorization: Bearer &lt;token&gt;" -F "file=@demand_forecasting_data.csv" http://127.0.0.1:8000/csv/ingest</pre></div>
+curl -H "Authorization: Bearer &lt;token&gt;" -F "file=@demand_forecasting_data.csv" http://127.0.0.1:8000/upload</pre></div>
             <p class="expect">Expect <b>202</b> and a <code>job_id</code> such as <code>20261201T163310-1011537a</code>.</p>
           </div>
         </li>
@@ -593,7 +596,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" -F "file=@demand_forecasting_data.
           <div class="stack">
             <h3>Watch the job</h3>
             <div class="code"><pre>curl -H "Authorization: Bearer &lt;token&gt;" http://127.0.0.1:8000/jobs/&lt;job_id&gt;</pre></div>
-            <p class="expect">Each stage moves from <code>pending</code> to <code>running</code> to <b>succeeded</b>. Bronze takes about 1.5 minutes for 35,000 rows; silver and gold take a few seconds.</p>
+            <p class="expect">Each stage moves from <code>pending</code> to <code>running</code> to <b>succeeded</b>. For 35,000 rows on the emulator, bronze takes about 1.5 minutes, silver about 2.5 (both write every row to Cosmos), and gold a few seconds.</p>
           </div>
         </li>
         <li>
@@ -614,7 +617,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" -F "file=@demand_forecasting_data.
           <div class="stack">
             <h3>Run the tests</h3>
             <div class="code"><pre>pytest</pre></div>
-            <p class="expect">Expect <b>98 passed</b>. The tests use their own containers and a separate database, and delete them afterwards, so your data is safe.</p>
+            <p class="expect">Expect <b>146 passed</b>. The tests use their own containers and a separate database, and delete them afterwards, so your data is safe.</p>
           </div>
         </li>
       </ol>
@@ -634,8 +637,8 @@ curl -H "Authorization: Bearer &lt;token&gt;" -F "file=@demand_forecasting_data.
             <tr><td><code>app/config.py</code></td><td>Reads every setting from environment variables or <code>.env</code>, with emulator defaults.</td></tr>
             <tr><td><code>app/clients.py</code></td><td>Creates the Blob and Cosmos clients once, and each container on first use.</td></tr>
             <tr><td><code>app/pipeline/bronze.py</code></td><td>Validates the CSV, stores the original file, writes one Cosmos document per row in batches.</td></tr>
-            <tr><td><code>app/pipeline/silver.py</code></td><td>Converts types, applies the business rules, removes duplicates, records rejected rows with reasons.</td></tr>
-            <tr><td><code>app/pipeline/gold.py</code></td><td>Groups clean rows by product and month, writes summaries to Cosmos and a CSV to Blob.</td></tr>
+            <tr><td><code>app/pipeline/silver.py</code></td><td>Fills or rejects missing values, standardises spelling and dates, converts types, applies the business rules, removes duplicates, writes clean rows to Cosmos.</td></tr>
+            <tr><td><code>app/pipeline/gold.py</code></td><td>Builds the monthly summary per product (Cosmos + CSV) and the ML feature table (CSV).</td></tr>
             <tr><td><code>app/jobs.py</code></td><td>Creates jobs, runs the stages in order, saves each stage's result or error.</td></tr>
             <tr><td><code>app/auth.py</code></td><td>Password hashing, JWT creation and checking, <code>require_role()</code>, login and user endpoints.</td></tr>
             <tr><td><code>app/main.py</code></td><td>All other endpoints, each with its minimum role.</td></tr>
@@ -740,19 +743,21 @@ BOOTSTRAP_ADMIN_PASSWORD=&lt;a real password&gt;</pre></div>
       ],
     },
     silver: {
-      where: "Blob · silver/<upload_id>/clean.jsonl   (one JSON object per line)",
+      where: "Cosmos · day2_lab / silver_rows   (also Blob: silver/<upload_id>/clean.jsonl)",
       code: JSON.stringify({
         row_number: 1, date: "2023-01-01", product_id: "P002", base_sales: 65,
         marketing_campaign: "Social Media", marketing_effect: 1.6343, seasonal_trend: "Spring",
         seasonal_effect: 1.0, price: 73.5, discount: 0.0782, competitor_price: 64.17,
         stock_availability: 491, public_holiday: false, demand: 60570,
         year_month: "2023-01", final_price: 67.75, price_gap_vs_competitor: 3.58,
+        imputed_fields: [],
       }, null, 2),
       notes: [
         "Real types: numbers, a boolean, and a validated date. Column names are snake_case.",
-        "Business rules checked: price above 0, discount between 0 and 1, known campaign and season, no negative counts.",
+        "Missing values: a row without a date, product, price or demand is rejected. Other gaps get a default (no campaign, no discount, the file's median stock…), and imputed_fields lists them. This row had none.",
+        "Standardised: \"tv\" becomes \"TV\", \"autumn\" becomes \"Fall\", 15/01/2023 becomes 2023-01-15.",
+        "Business rules checked: price above 0, discount between 0 and 1, known campaign and season, no negative counts. Failures go to rejected.jsonl with the reason.",
         "Three derived columns: year_month, final_price (73.50 × (1 − 0.0782) = 67.75) and the gap to the competitor's price.",
-        "Rows that fail a rule go to rejected.jsonl with the reason, for example \"price must be > 0\".",
       ],
     },
     gold: {
@@ -772,7 +777,27 @@ BOOTSTRAP_ADMIN_PASSWORD=&lt;a real password&gt;</pre></div>
         "Our row is now one of 189 rows summarised into P002's January 2023 document.",
         "35,000 rows become 180 documents: 5 products × 36 months.",
         "Partition key is product_id, matching how the data is read: GET /gold/summary?product_id=P002.",
-        "This is the layer a dashboard or a forecasting model would read.",
+        "This is the business-ready dataset a dashboard or report would read.",
+      ],
+    },
+    ml: {
+      where: "Blob · gold/<upload_id>/ml_features.csv   (one CSV row, shown as JSON; 33 columns)",
+      code: JSON.stringify({
+        date: "2023-01-01", product_id: "P002", year: 2023, month: 1, quarter: 1,
+        day_of_week: 6, is_weekend: 1, is_holiday: 0, base_sales: 65, marketing_effect: 1.6343,
+        seasonal_effect: 1.0, price: 73.5, discount: 0.0782, final_price: 67.75, competitor_price: 64.17,
+        price_ratio_vs_competitor: 1.0558, stock_availability: 491, had_missing_values: 0,
+        campaign_Email: 0, campaign_None: 0, campaign_Radio: 0, campaign_Social_Media: 1, campaign_TV: 0,
+        season_Fall: 0, season_Spring: 1, season_Summer: 0, season_Winter: 0,
+        product_P001: 0, product_P002: 1, product_P003: 0, product_P004: 0, product_P005: 0,
+        demand: 60570,
+      }, null, 2),
+      notes: [
+        "The ML-ready gold dataset: the same row, turned into numbers a model can learn from.",
+        "Calendar features from the date: 1 January 2023 was a Sunday, so day_of_week is 6 and is_weekend is 1.",
+        "Categories become one-hot columns: exactly one campaign_*, one season_* and one product_* column is 1.",
+        "price_ratio_vs_competitor = 67.75 / 64.17 = 1.0558, so this product was about 6% dearer than the competitor.",
+        "demand is the last column, the target to predict. Rows are in date order, so a time-based train/test split is a simple slice. Download it with GET /gold/{upload_id}/ml-features.",
       ],
     },
   };
@@ -806,9 +831,11 @@ BOOTSTRAP_ADMIN_PASSWORD=&lt;a real password&gt;</pre></div>
     ["GET", "/files", "List uploaded files", "analyst"],
     ["GET", "/files/{name}", "Download a file", "analyst"],
     ["GET", "/csv/{id}/rows", "Raw bronze rows", "analyst"],
+    ["GET", "/csv/{id}/silver", "Clean silver rows", "analyst"],
     ["GET", "/csv/{id}/rejected", "Rows silver rejected", "analyst"],
+    ["GET", "/gold/{id}/ml-features", "Download the ML table", "analyst"],
     ["POST", "/files", "Upload a file", "ingestor"],
-    ["POST", "/csv/ingest", "Upload and ingest a CSV", "ingestor"],
+    ["POST", "/upload", "Upload a CSV, run the pipeline", "ingestor"],
     ["POST", "/jobs/{id}/rerun", "Rebuild silver + gold", "ingestor"],
     ["DELETE", "/files/{name}", "Delete a file", "admin"],
     ["DELETE", "/jobs/{id}", "Delete a job and its data", "admin"],

@@ -136,9 +136,9 @@ footer { font-size: 13px; color: var(--muted); }
   document.getElementById("base").textContent = BASE;
   if (location.protocol === "file:") document.getElementById("file-warning").hidden = false;
 
-  // 20 real rows + 2 rows the silver layer must reject
-  const CSV = "Date,Product_ID,Base_Sales,Marketing_Campaign,Marketing_Effect,Seasonal_Trend,Seasonal_Effect,Price,Discount,Competitor_Price,Stock_Availability,Public_Holiday,Demand\n2023-01-01,P002,65,Social Media,1.6342700889981565,Spring,1.0,73.49605852848562,0.078198422618669,64.17341815128772,491,False,60570\n2023-01-01,P004,94,Social Media,1.2405663691715136,Summer,1.2,74.2718623830541,0.18215065638786632,69.57139079850894,135,True,18143\n2023-01-01,P003,125,Radio,1.0876000050057222,Summer,1.2,35.27461616991012,0.10259205465897721,27.331267922944484,180,False,37412\n2023-01-01,P004,128,TV,1.8316569657647848,Winter,0.8,79.52424840993854,0.19612539133606377,73.4295020843345,227,False,40773\n2023-01-01,P001,51,Radio,1.2851608153952494,Fall,1.1,96.23740188867451,0.07925335258736285,88.24387052381721,338,False,26917\n2023-01-01,P002,110,None,1.0,Spring,1.0,81.46003797642166,0.0720336850693265,79.91010612971107,336,True,38459\n2023-01-01,P005,55,Radio,1.060654381537146,Spring,1.0,39.23856060224634,0.12987299436531852,36.79849883558057,299,True,17801\n2023-01-01,P005,171,Social Media,1.310016922478387,Summer,1.2,98.27871054877417,0.18518438413818106,92.17912197416094,400,False,102752\n2023-01-01,P001,185,None,1.0,Fall,1.1,69.01260989515625,0.1997367601430851,59.436389486160266,412,False,85696\n2023-01-01,P004,125,None,1.0,Fall,1.1,91.68764393465986,0.19924288392813078,89.32076894074198,301,True,37421\n2023-01-01,P005,98,Email,1.2603998221978643,Winter,0.8,37.85139818058077,0.19955497919337223,36.585168928188644,13,False,1170\n2023-01-01,P001,72,TV,1.9863667590101066,Summer,1.2,39.07595243123002,0.1845941396747564,29.98186531602916,158,True,31699\n2023-01-01,P002,56,None,1.0,Summer,1.2,44.75252744882849,0.1996471807144391,43.73900366605268,156,False,9443\n2023-01-01,P003,121,None,1.0,Fall,1.1,73.61207297567245,0.19198715215294704,66.63028452004264,277,False,36203\n2023-01-01,P005,114,Email,1.3171738086580422,Fall,1.1,50.96393136182405,0.11965992017875332,44.398281524584604,220,False,40392\n2023-01-01,P003,198,Social Media,1.5771137814985154,Fall,1.1,97.00306154324768,0.08957581050006543,94.64986093711784,172,True,60638\n2023-01-01,P004,192,TV,1.7644024951369297,Spring,1.0,94.0185112568359,0.059226878896095,85.93850392782512,35,False,13423\n2023-01-01,P005,139,None,1.0,Spring,1.0,56.54504930893609,0.07937968204165027,47.04857632535826,58,True,9812\n2023-01-01,P004,130,Social Media,1.760638927469902,Spring,1.0,95.37484263826173,0.18461447163013428,92.78719946452229,34,True,7174\n2023-01-01,P001,56,Email,1.1936174871605971,Winter,0.8,82.40941067809206,0.11262337499532916,73.5293776509646,415,False,24277\n2023-01-02,P001,65,TV,1.2,Spring,1.0,-5,0.1,45,100,False,1000\n2023-01-03,P003,65,Billboard,1.2,Spring,1.0,50,0.1,45,100,False,1000\n";
-  const EXPECT = { rows: 22, clean: 20, rejected: 2, totalDemand: 700175, products: 5 };
+  // 20 real rows, 2 rows silver must reject, 1 row with missing campaign + discount that silver must fill in
+  const CSV = "Date,Product_ID,Base_Sales,Marketing_Campaign,Marketing_Effect,Seasonal_Trend,Seasonal_Effect,Price,Discount,Competitor_Price,Stock_Availability,Public_Holiday,Demand\n2023-01-01,P002,65,Social Media,1.6342700889981565,Spring,1.0,73.49605852848562,0.078198422618669,64.17341815128772,491,False,60570\n2023-01-01,P004,94,Social Media,1.2405663691715136,Summer,1.2,74.2718623830541,0.18215065638786632,69.57139079850894,135,True,18143\n2023-01-01,P003,125,Radio,1.0876000050057222,Summer,1.2,35.27461616991012,0.10259205465897721,27.331267922944484,180,False,37412\n2023-01-01,P004,128,TV,1.8316569657647848,Winter,0.8,79.52424840993854,0.19612539133606377,73.4295020843345,227,False,40773\n2023-01-01,P001,51,Radio,1.2851608153952494,Fall,1.1,96.23740188867451,0.07925335258736285,88.24387052381721,338,False,26917\n2023-01-01,P002,110,None,1.0,Spring,1.0,81.46003797642166,0.0720336850693265,79.91010612971107,336,True,38459\n2023-01-01,P005,55,Radio,1.060654381537146,Spring,1.0,39.23856060224634,0.12987299436531852,36.79849883558057,299,True,17801\n2023-01-01,P005,171,Social Media,1.310016922478387,Summer,1.2,98.27871054877417,0.18518438413818106,92.17912197416094,400,False,102752\n2023-01-01,P001,185,None,1.0,Fall,1.1,69.01260989515625,0.1997367601430851,59.436389486160266,412,False,85696\n2023-01-01,P004,125,None,1.0,Fall,1.1,91.68764393465986,0.19924288392813078,89.32076894074198,301,True,37421\n2023-01-01,P005,98,Email,1.2603998221978643,Winter,0.8,37.85139818058077,0.19955497919337223,36.585168928188644,13,False,1170\n2023-01-01,P001,72,TV,1.9863667590101066,Summer,1.2,39.07595243123002,0.1845941396747564,29.98186531602916,158,True,31699\n2023-01-01,P002,56,None,1.0,Summer,1.2,44.75252744882849,0.1996471807144391,43.73900366605268,156,False,9443\n2023-01-01,P003,121,None,1.0,Fall,1.1,73.61207297567245,0.19198715215294704,66.63028452004264,277,False,36203\n2023-01-01,P005,114,Email,1.3171738086580422,Fall,1.1,50.96393136182405,0.11965992017875332,44.398281524584604,220,False,40392\n2023-01-01,P003,198,Social Media,1.5771137814985154,Fall,1.1,97.00306154324768,0.08957581050006543,94.64986093711784,172,True,60638\n2023-01-01,P004,192,TV,1.7644024951369297,Spring,1.0,94.0185112568359,0.059226878896095,85.93850392782512,35,False,13423\n2023-01-01,P005,139,None,1.0,Spring,1.0,56.54504930893609,0.07937968204165027,47.04857632535826,58,True,9812\n2023-01-01,P004,130,Social Media,1.760638927469902,Spring,1.0,95.37484263826173,0.18461447163013428,92.78719946452229,34,True,7174\n2023-01-01,P001,56,Email,1.1936174871605971,Winter,0.8,82.40941067809206,0.11262337499532916,73.5293776509646,415,False,24277\n2023-01-02,P001,65,TV,1.2,Spring,1.0,-5,0.1,45,100,False,1000\n2023-01-03,P003,65,Billboard,1.2,Spring,1.0,50,0.1,45,100,False,1000\n2023-01-04,P002,80,,1.1,Spring,1.0,60,,55,200,False,5000\n";
+  const EXPECT = { rows: 23, clean: 21, rejected: 2, imputed: 1, totalDemand: 705175, products: 5 };
 
   // ---------- tiny HTTP helper ----------
   const ctx = {};
@@ -236,8 +236,8 @@ footer { font-size: 13px; color: var(--muted); }
         const r = await call("POST", "/csv/ingest", { token: ctx.admin, file: { name: "notes.txt", data: "a,b\n1,2\n", type: "text/plain" }, expect: 400 });
         return `400 ${r.data.detail}`;
       }],
-      ["Upload a CSV for ingestion", ["admin"], async () => {
-        const r = await call("POST", "/csv/ingest", { token: ctx.admin, file: { name: `selfcheck-${ctx.stamp}.csv`, data: CSV, type: "text/csv" }, expect: 202 });
+      ["Upload a CSV to POST /upload", ["admin"], async () => {
+        const r = await call("POST", "/upload", { token: ctx.admin, file: { name: `selfcheck-${ctx.stamp}.csv`, data: CSV, type: "text/csv" }, expect: 202 });
         assert(r.data.rows_detected === EXPECT.rows, `detected ${r.data.rows_detected} rows, expected ${EXPECT.rows}`);
         ctx.jobId = r.data.job_id;
         return `202 · job ${ctx.jobId} · ${r.data.rows_detected} rows`;
@@ -260,6 +260,20 @@ footer { font-size: 13px; color: var(--muted); }
         assert(r.data.rows[0].data.Demand === "60570", "first row's Demand is not the raw string \"60570\"");
         return `${r.data.count} documents · values kept as text`;
       }],
+      ["Silver rows are in Cosmos, typed", ["jobId"], async () => {
+        const r = await call("GET", `/csv/${ctx.jobId}/silver?limit=1000`, { token: ctx.admin, expect: 200 });
+        assert(r.data.count === EXPECT.clean, `${r.data.count} silver rows, expected ${EXPECT.clean}`);
+        const first = r.data.rows[0];
+        assert(first.demand === 60570 && first.public_holiday === false, "first silver row is not typed (number / boolean)");
+        return `${r.data.count} documents · numbers, booleans and ISO dates`;
+      }],
+      ["Silver fills in missing values", ["jobId"], async () => {
+        const r = await call("GET", `/csv/${ctx.jobId}/silver?imputed_only=true`, { token: ctx.admin, expect: 200 });
+        assert(r.data.count === EXPECT.imputed, `${r.data.count} rows with filled values, expected ${EXPECT.imputed}`);
+        const row = r.data.rows[0];
+        assert(row.marketing_campaign === "None" && row.discount === 0, "missing campaign/discount not filled with None / 0");
+        return `row ${row.row_number}: ${row.imputed_fields.join(", ")} filled → campaign "None", discount 0`;
+      }],
       ["Silver rejects the 2 bad rows", ["jobId"], async () => {
         const r = await call("GET", `/csv/${ctx.jobId}/rejected`, { token: ctx.admin, expect: 200 });
         assert(r.data.total === EXPECT.rejected, `${r.data.total} rejected, expected ${EXPECT.rejected}`);
@@ -273,6 +287,14 @@ footer { font-size: 13px; color: var(--muted); }
         assert(rows === EXPECT.clean, `${rows} rows summarised, expected ${EXPECT.clean}`);
         assert(total === EXPECT.totalDemand, `total demand ${fmt(total)}, expected ${fmt(EXPECT.totalDemand)}`);
         return `${r.data.length} product summaries · ${rows} rows · total demand ${fmt(total)}`;
+      }],
+      ["ML-ready dataset is built", ["jobId"], async () => {
+        const r = await call("GET", `/gold/${ctx.jobId}/ml-features`, { token: ctx.admin, expect: 200 });
+        const lines = String(r.data).trim().split(/\r?\n/);
+        const cols = lines[0].split(",");
+        assert(cols[cols.length - 1] === "demand", "last column is not the target 'demand'");
+        assert(lines.length - 1 === EXPECT.clean, `${lines.length - 1} feature rows, expected ${EXPECT.clean}`);
+        return `${lines.length - 1} rows × ${cols.length} columns · target "demand"`;
       }],
     ]],
     ["Roles (RBAC)", [
@@ -308,7 +330,7 @@ footer { font-size: 13px; color: var(--muted); }
         await call("GET", `/jobs/${ctx.jobId}`, { token: ctx.admin, expect: 404 });
         delete ctx.jobId;
         const d = r.data.deleted;
-        return `${d.bronze_rows} bronze rows · ${d.gold_docs} gold docs · ${d.blobs} blobs`;
+        return `${d.bronze_rows} bronze rows · ${d.silver_rows} silver rows · ${d.gold_docs} gold docs · ${d.blobs} blobs`;
       }],
     ]],
   ];

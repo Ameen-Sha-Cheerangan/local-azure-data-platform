@@ -91,9 +91,9 @@ def to_documents(upload_id: str, blob_name: str, header: list[str], rows: list[l
     return docs
 
 
-def write_documents(upload_id: str, docs: list[dict]) -> int:
+def write_documents(upload_id: str, docs: list[dict], container=None) -> int:
     """Upsert docs to Cosmos in transactional batches of 100 (all docs share one partition)."""
-    container = bronze_rows()
+    container = container or bronze_rows()
     chunks = [docs[i : i + BATCH_SIZE] for i in range(0, len(docs), BATCH_SIZE)]
 
     def write_chunk(chunk):
@@ -107,8 +107,11 @@ def write_documents(upload_id: str, docs: list[dict]) -> int:
 
 
 def run_bronze(upload_id: str, filename: str, data: bytes) -> dict:
-    header, rows = parse_csv(data)
+    # 1. land the upload in Blob Storage exactly as received
     blob_name = upload_raw(upload_id, filename, data)
+    # 2. pull it back from the blob container and process what was stored
+    _, stored = download_raw(upload_id)
+    header, rows = parse_csv(stored)
     docs = to_documents(upload_id, blob_name, header, rows)
     written = write_documents(upload_id, docs)
     return {

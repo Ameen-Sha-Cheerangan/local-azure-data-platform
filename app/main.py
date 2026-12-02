@@ -18,9 +18,10 @@ from fastapi.responses import FileResponse, StreamingResponse
 from app import jobs as job_store
 from app.auth import ensure_bootstrap_admin, require_role
 from app.auth import router as auth_router
-from app.clients import blob_container, blob_service, bronze_rows, cosmos_database, gold_summary
+from app.clients import blob_container, blob_service, bronze_rows, cosmos_database, gold_summary, silver_rows
 from app.config import get_settings
 from app.pipeline.bronze import parse_csv, safe_filename
+from app.pipeline.gold import ml_features_blob_name
 from app.pipeline.silver import REQUIRED_COLUMNS, silver_blob_names
 
 
@@ -152,7 +153,8 @@ def delete_file(name: str):
 # ---------------------------------------------------------------
 # CSV ingestion -> Blob (bronze) -> Cosmos, then silver + gold
 # ---------------------------------------------------------------
-@app.post("/csv/ingest", status_code=202, tags=["csv ingestion"])
+@app.post("/upload", status_code=202, tags=["csv ingestion"], summary="Upload a CSV and run the pipeline")
+@app.post("/csv/ingest", status_code=202, tags=["csv ingestion"], summary="Upload a CSV (same as /upload)")
 async def ingest_csv(
     background: BackgroundTasks,
     file: UploadFile = File(...),
@@ -160,8 +162,10 @@ async def ingest_csv(
     user: dict = Depends(require_role("ingestor")),
 ):
     """
-    Upload a CSV. It is validated immediately (400 if unusable), then ingested
-    in the background. Poll `GET /jobs/{job_id}` for progress. Requires **ingestor**.
+    Upload a CSV. It is validated immediately (400 if unusable), stored in Blob
+    Storage, then pulled back from the blob and processed into bronze, silver
+    and gold in the background. Poll `GET /jobs/{job_id}` for progress.
+    Requires **ingestor**.
     """
     if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(400, "only .csv files are accepted on this endpoint")
@@ -219,6 +223,25 @@ def rejected_rows(upload_id: str, limit: int = Query(50, ge=1, le=1000)):
     rows = [json.loads(line) for line in text.decode("utf-8").splitlines() if line.strip()]
     return {"upload_id": upload_id, "total": len(rows), "rows": rows[:limit]}
 
+
+@app.get("/csv/{upload_id}/silver", tags=["csv ingestion"], dependencies=[Depends(require_role("analyst"))])
+def silver_rows_for_upload(
+    upload_id: str,
+    limit: int = Query(20, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    imputed_only: bool = Query(False, description="only rows where a missing value was filled in"),
+):
+    """Cleaned, typed rows from the Cosmos silver container."""
+    where = "WHERE ARRAY_LENGTH(c.imputed_fields) > 0" if imputed_only else ""
+    items = list(silver_rows().query_items(
+        f"SELECT * FROM c {where} ORDER BY c.row_number OFFSET @o LIMIT @l",
+        parameters=[{"name": "@o", "value": offset}, {"name": "@l", "value": limit}],
+        partition_key=upload_id,
+    ))
+    if not items and offset == 0 and not imputed_only:
+        raise HTTPException(404, f"no silver rows for upload_id {upload_id!r}")
+    rows = [{k: v for k, v in d.items() if not k.startswith("_") and k not in ("id", "upload_id")} for d in items]
+    return {"upload_id": upload_id, "offset": offset, "count": len(rows), "rows": rows}
 
 # ---------------------------------------------------------------
 # Jobs
@@ -291,3 +314,18 @@ def gold(
     query = f"SELECT * FROM c {where} ORDER BY c.year_month OFFSET 0 LIMIT @l"
     items = gold_summary().query_items(query, parameters=params, enable_cross_partition_query=True)
     return [{k: v for k, v in d.items() if not k.startswith("_")} for d in items]
+
+
+@app.get("/gold/{upload_id}/ml-features", tags=["gold"], dependencies=[Depends(require_role("analyst"))])
+def ml_features(upload_id: str):
+    """Download the ML-ready feature table (CSV): numeric features, one-hot categories, target `demand`."""
+    blob = blob_container(get_settings().gold_container).get_blob_client(ml_features_blob_name(upload_id))
+    try:
+        stream = blob.download_blob()
+    except ResourceNotFoundError:
+        raise HTTPException(404, f"gold has not run for upload_id {upload_id!r}")
+    return StreamingResponse(
+        stream.chunks(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="ml_features_{upload_id}.csv"'},
+    )
